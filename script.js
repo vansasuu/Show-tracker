@@ -1,5 +1,4 @@
 // ---------- DATA ----------
-// Load saved shows, or use the defaults
 const saved = localStorage.getItem("shows");
 const shows = saved
   ? JSON.parse(saved)
@@ -10,8 +9,12 @@ const shows = saved
 
 // ---------- PAGE ELEMENTS ----------
 const list = document.getElementById("show-list");
+const continueList = document.getElementById("continue-list");
 const input = document.getElementById("show-input");
 const addButton = document.getElementById("add-button");
+const searchInput = document.getElementById("search-input");
+const searchButton = document.getElementById("search-button");
+const searchResults = document.getElementById("search-results");
 
 // ---------- HELPERS ----------
 function saveShows() {
@@ -21,34 +24,86 @@ function saveShows() {
 function episodesInSeason(show) {
   const season = show.seasonCounts?.find(s => s.season_number === show.season);
   if (season) return season.episode_count;
-  return show.episodesPerSeason ?? 10; // fallback for manual shows
+  return show.episodesPerSeason ?? 10;
 }
 
-// ---------- ACTIONS ----------
+function isInProgress(show) {
+  return !show.finished && (show.season > 1 || show.episode > 1);
+}
+
+// ---------- CARDS ----------
+function createCard(show, index) {
+  const card = document.createElement("div");
+  card.className = "show-card";
+
+  if (show.poster) {
+    const img = document.createElement("img");
+    img.src = "https://image.tmdb.org/t/p/w200" + show.poster;
+    img.alt = show.title;
+    img.className = "poster";
+    card.appendChild(img);
+  }
+
+  const info = document.createElement("div");
+  info.className = "show-info";
+
+  const title = document.createElement("h2");
+  title.textContent = show.title;
+
+  const status = document.createElement("p");
+  status.textContent = show.finished
+    ? "Finished"
+    : "Season " + show.season + ", Episode " + show.episode;
+
+  const nextButton = document.createElement("button");
+  nextButton.textContent = "Next Episode";
+  nextButton.disabled = show.finished === true;
+  nextButton.addEventListener("click", () => nextEpisode(index));
+
+  const removeButton = document.createElement("button");
+  removeButton.textContent = "Remove Show";
+  removeButton.addEventListener("click", () => removeShow(index));
+
+  info.appendChild(title);
+  info.appendChild(status);
+  info.appendChild(nextButton);
+  info.appendChild(removeButton);
+  card.appendChild(info);
+  return card;
+}
+
+// ---------- RENDER ----------
 function render() {
   list.innerHTML = "";
   shows.forEach((show, index) => {
-    const item = document.createElement("p");
-    item.className = "show-card";
-    item.textContent = show.title + (show.finished
-      ? " (Finished)"
-      : " (S" + show.season + "E" + show.episode + ")");
-
-    const nextButton = document.createElement("button");
-    nextButton.textContent = "Next Episode";
-    nextButton.disabled = show.finished === true;
-    nextButton.addEventListener("click", () => nextEpisode(index));
-
-    const removeButton = document.createElement("button");
-    removeButton.textContent = "Remove Show";
-    removeButton.addEventListener("click", () => removeShow(index));
-
-    item.appendChild(nextButton);
-    item.appendChild(removeButton);
-    list.appendChild(item);
+    list.appendChild(createCard(show, index));
   });
 }
 
+function renderContinue() {
+  continueList.innerHTML = "";
+  const inProgress = shows
+    .map((show, index) => ({ show, index }))
+    .filter(item => isInProgress(item.show));
+
+  if (inProgress.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "Search for a show to start tracking.";
+    continueList.appendChild(empty);
+    return;
+  }
+
+  inProgress.forEach(({ show, index }) => {
+    continueList.appendChild(createCard(show, index));
+  });
+}
+
+function refresh() {
+  render();
+  renderContinue();
+}
+
+// ---------- ACTIONS ----------
 function nextEpisode(index) {
   const show = shows[index];
   if (show.finished) return;
@@ -57,7 +112,6 @@ function nextEpisode(index) {
   if (show.episode < total) {
     show.episode++;
   } else if (!show.seasonCounts) {
-    // manual shows have no season data, so keep the old behaviour
     show.episode = 1;
     show.season++;
   } else {
@@ -70,32 +124,25 @@ function nextEpisode(index) {
     }
   }
   saveShows();
-  render();
+  refresh();
 }
 
 function removeShow(index) {
   shows.splice(index, 1);
   saveShows();
-  render();
+  refresh();
 }
 
 addButton.addEventListener("click", () => {
   const title = input.value.trim();
-  if (title === "") {
-    return;
-  }
+  if (title === "") return;
   shows.push({ title: title, season: 1, episode: 1 });
   input.value = "";
   saveShows();
-  render();
+  refresh();
 });
 
-render();
 // ---------- SEARCH ----------
-const searchInput = document.getElementById("search-input");
-const searchButton = document.getElementById("search-button");
-const searchResults = document.getElementById("search-results");
-
 async function searchShows() {
   const query = searchInput.value.trim();
   if (query === "") return;
@@ -109,22 +156,27 @@ async function searchShows() {
     .forEach(result => {
       const item = document.createElement("p");
       item.textContent = (result.name || "") + " (" + (result.first_air_date || "unknown year") + ")";
-            const addFromSearch = document.createElement("button");
+
+      const addFromSearch = document.createElement("button");
       addFromSearch.textContent = "Add";
       addFromSearch.addEventListener("click", async () => {
-        const res = await fetch(`http://127.0.0.1:4000/show/${result.id}`);
-        const details = await res.json();
+        const detailsRes = await fetch(`http://127.0.0.1:4000/show/${result.id}`);
+        const details = await detailsRes.json();
         const seasonCounts = details.seasons
           .filter(s => s.season_number > 0)
           .map(s => ({ season_number: s.season_number, episode_count: s.episode_count }));
 
-        shows.push({ title: result.name, tmdbId: result.id, season: 1, episode: 1, seasonCounts });
+        shows.push({ title: result.name, tmdbId: result.id, poster: details.poster_path, season: 1, episode: 1, seasonCounts });
         saveShows();
-        render();
+        refresh();
       });
-        item.appendChild(addFromSearch);
+
+      item.appendChild(addFromSearch);
       searchResults.appendChild(item);
     });
 }
 
 searchButton.addEventListener("click", searchShows);
+
+// ---------- START ----------
+refresh();
