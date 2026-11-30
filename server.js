@@ -1,7 +1,19 @@
-const apikey = process.env.TMDB_API_KEY;
+const http = require("http");
 
-if (apikey) {
-    console.log("Key loaded: true");
-    }else {
-    console.log("Key loaded: false");
-    }
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, "http://localhost:4000");
+
+  if (url.pathname === "/search") {
+    const query = url.searchParams.get("q") || "";
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ youSearched: query }));
+    return;
+  }
+
+  res.writeHead(404);
+  res.end("Not found");
+});
+
+server.listen(4000, () => {
+  console.log("Server running at http://localhost:4000");
+});
