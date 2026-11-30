@@ -1,0 +1,44 @@
+body {
+    background-color: #1e1e2e;
+    color: #f5f5f5;
+    font-family: 'Arial', sans-serif;
+    padding: 2rem;
+}
+
+h1 {
+    color: #f9c74f;
+}
+.show-card {
+    background-color: #2a2a3d;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    max-width: 400px;
+}
+button {
+  background-color: #f9c74f;
+  color: #1e1e2e;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 0.9rem;
+  margin-left: 0.4rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+input {
+  background-color: #2a2a3d;
+  color: #f5f5f5;
+  border: 1px solid #44445a;
+  border-radius: 6px;
+  padding: 0.5rem;
+  width: 260px;
+}
+
+.show-card {
+  transition: transform 0.15s ease;
+}
+
+.show-card:hover {
+  transform: translateY(-2px);
+}
