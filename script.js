@@ -55,10 +55,10 @@ function createCard(show, index) {
     ? "Finished"
     : "Season " + show.season + ", Episode " + show.episode;
 
-  const nextButton = document.createElement("button");
-  nextButton.textContent = "Next Episode";
-  nextButton.disabled = show.finished === true;
-  nextButton.addEventListener("click", () => nextEpisode(index));
+  const watchButton = document.createElement("button");
+  watchButton.textContent = "Mark watched";
+  watchButton.disabled = show.finished === true;
+  watchButton.addEventListener("click", () => markWatched(index));
 
   const removeButton = document.createElement("button");
   removeButton.textContent = "Remove Show";
@@ -66,7 +66,7 @@ function createCard(show, index) {
 
   info.appendChild(title);
   info.appendChild(status);
-  info.appendChild(nextButton);
+  info.appendChild(watchButton);
   info.appendChild(removeButton);
   card.appendChild(info);
   return card;
@@ -127,6 +127,20 @@ function nextEpisode(index) {
   refresh();
 }
 
+function markWatched(index) {
+  const show = shows[index];
+  if (show.finished) return;
+
+  if (!show.watched) show.watched = [];
+  show.watched.push({
+    season: show.season,
+    episode: show.episode,
+    date: new Date().toISOString()
+  });
+
+  nextEpisode(index);
+}
+
 function removeShow(index) {
   shows.splice(index, 1);
   saveShows();
@@ -166,7 +180,7 @@ async function searchShows() {
           .filter(s => s.season_number > 0)
           .map(s => ({ season_number: s.season_number, episode_count: s.episode_count }));
 
-                shows.push({ title: result.name, tmdbId: result.id, poster: details.poster_path, season: 1, episode: 1, seasonCounts });
+        shows.push({ title: result.name, tmdbId: result.id, poster: details.poster_path, season: 1, episode: 1, seasonCounts });
         saveShows();
         refresh();
         searchResults.innerHTML = "";
