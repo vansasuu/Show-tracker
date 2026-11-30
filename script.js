@@ -30,10 +30,13 @@ function render() {
   shows.forEach((show, index) => {
     const item = document.createElement("p");
     item.className = "show-card";
-    item.textContent = show.title + " (S" + show.season + "E" + show.episode + ")";
+    item.textContent = show.title + (show.finished
+      ? " (Finished)"
+      : " (S" + show.season + "E" + show.episode + ")");
 
     const nextButton = document.createElement("button");
     nextButton.textContent = "Next Episode";
+    nextButton.disabled = show.finished === true;
     nextButton.addEventListener("click", () => nextEpisode(index));
 
     const removeButton = document.createElement("button");
@@ -48,12 +51,23 @@ function render() {
 
 function nextEpisode(index) {
   const show = shows[index];
+  if (show.finished) return;
+
   const total = episodesInSeason(show);
   if (show.episode < total) {
     show.episode++;
-  } else {
+  } else if (!show.seasonCounts) {
+    // manual shows have no season data, so keep the old behaviour
     show.episode = 1;
     show.season++;
+  } else {
+    const nextSeason = show.seasonCounts.find(s => s.season_number === show.season + 1);
+    if (nextSeason && nextSeason.episode_count > 0) {
+      show.season++;
+      show.episode = 1;
+    } else {
+      show.finished = true;
+    }
   }
   saveShows();
   render();
