@@ -93,6 +93,13 @@ async function searchShows() {
     .forEach(result => {
       const item = document.createElement("p");
       item.textContent = (result.name || "") + " (" + (result.first_air_date || "unknown year") + ")";
+      const addFromSearch = document.createElement("button");
+        addFromSearch.addEventListener("click", () => {
+          shows.push({ title: result.name, season: 1, episode: 1 });
+          saveShows();
+          render();
+        });
+        item.appendChild(addFromSearch);
       searchResults.appendChild(item);
     });
 }
