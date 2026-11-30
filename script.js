@@ -19,7 +19,9 @@ function saveShows() {
 }
 
 function episodesInSeason(show) {
-  return show.episodesPerSeason ?? 10; // default if the count is unknown
+  const season = show.seasonCounts?.find(s => s.season_number === show.season);
+  if (season) return season.episode_count;
+  return show.episodesPerSeason ?? 10; // fallback for manual shows
 }
 
 // ---------- ACTIONS ----------
@@ -93,12 +95,19 @@ async function searchShows() {
     .forEach(result => {
       const item = document.createElement("p");
       item.textContent = (result.name || "") + " (" + (result.first_air_date || "unknown year") + ")";
-      const addFromSearch = document.createElement("button");
-        addFromSearch.addEventListener("click", () => {
-          shows.push({ title: result.name, season: 1, episode: 1 });
-          saveShows();
-          render();
-        });
+            const addFromSearch = document.createElement("button");
+      addFromSearch.textContent = "Add";
+      addFromSearch.addEventListener("click", async () => {
+        const res = await fetch(`http://127.0.0.1:4000/show/${result.id}`);
+        const details = await res.json();
+        const seasonCounts = details.seasons
+          .filter(s => s.season_number > 0)
+          .map(s => ({ season_number: s.season_number, episode_count: s.episode_count }));
+
+        shows.push({ title: result.name, tmdbId: result.id, season: 1, episode: 1, seasonCounts });
+        saveShows();
+        render();
+      });
         item.appendChild(addFromSearch);
       searchResults.appendChild(item);
     });
