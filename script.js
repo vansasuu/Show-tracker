@@ -166,9 +166,11 @@ async function searchShows() {
           .filter(s => s.season_number > 0)
           .map(s => ({ season_number: s.season_number, episode_count: s.episode_count }));
 
-        shows.push({ title: result.name, tmdbId: result.id, poster: details.poster_path, season: 1, episode: 1, seasonCounts });
+                shows.push({ title: result.name, tmdbId: result.id, poster: details.poster_path, season: 1, episode: 1, seasonCounts });
         saveShows();
         refresh();
+        searchResults.innerHTML = "";
+        searchInput.value = "";
       });
 
       item.appendChild(addFromSearch);
