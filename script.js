@@ -75,3 +75,26 @@ addButton.addEventListener("click", () => {
 });
 
 render();
+// ---------- SEARCH ----------
+const searchInput = document.getElementById("search-input");
+const searchButton = document.getElementById("search-button");
+const searchResults = document.getElementById("search-results");
+
+async function searchShows() {
+  const query = searchInput.value.trim();
+  if (query === "") return;
+
+  const res = await fetch(`http://127.0.0.1:4000/search?q=${encodeURIComponent(query)}`);
+  const data = await res.json();
+
+  searchResults.innerHTML = "";
+  data.results
+    .filter(result => result.media_type === "tv")
+    .forEach(result => {
+      const item = document.createElement("p");
+      item.textContent = (result.name || "") + " (" + (result.first_air_date || "unknown year") + ")";
+      searchResults.appendChild(item);
+    });
+}
+
+searchButton.addEventListener("click", searchShows);
