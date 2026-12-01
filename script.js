@@ -3,9 +3,14 @@ const saved = localStorage.getItem("shows");
 const shows = saved
   ? JSON.parse(saved)
   : [
-      { title: "Stranger Things", season: 4, episode: 7, episodesPerSeason: 9 },
-      { title: "Attack on Titan", season: 2, episode: 3, episodesPerSeason: 12 }
+      { title: "Stranger Things", season: 4, episode: 7, episodesPerSeason: 9, status: "watching" },
+      { title: "Attack on Titan", season: 2, episode: 3, episodesPerSeason: 12, status: "watching" }
     ];
+
+// Older saved shows may not have a status yet, so give them one
+shows.forEach(show => {
+  if (!show.status) show.status = "watching";
+});
 
 // ---------- PAGE ELEMENTS ----------
 const list = document.getElementById("show-list");
@@ -161,7 +166,7 @@ function removeShow(index) {
 addButton.addEventListener("click", () => {
   const title = input.value.trim();
   if (title === "") return;
-  shows.push({ title: title, season: 1, episode: 1 });
+shows.push({ title: title, season: 1, episode: 1, status: "watching" });
   input.value = "";
   saveShows();
   refresh();
@@ -191,7 +196,7 @@ async function searchShows() {
           .filter(s => s.season_number > 0)
           .map(s => ({ season_number: s.season_number, episode_count: s.episode_count }));
 
-        shows.push({ title: result.name, tmdbId: result.id, poster: details.poster_path, season: 1, episode: 1, seasonCounts });
+        shows.push({ title: result.name, tmdbId: result.id, poster: details.poster_path, season: 1, episode: 1, seasonCounts, status: "watching" });
         saveShows();
         refresh();
         searchResults.innerHTML = "";
