@@ -6,18 +6,27 @@
   </head>
   <body>
     <main class="app">
-      <h2>Continue watching</h2>
-      <div id="continue-list"></div>
+      <h1>Show Tracker</h1>
+      <p>Track what you're watching and pick what's next.</p>
 
       <input id="search-input" type="text" placeholder="Search TMDB for a show">
       <button id="search-button">Search</button>
       <div id="search-results"></div>
 
-      <h1>Show Tracker</h1>
-      <p>Track what you're watching and pick what's next.</p>
       <input id="show-input" type="text" placeholder="Enter show name">
       <button id="add-button">Add Show</button>
-      <div id="show-list"></div>
+
+      <h2>Currently watching</h2>
+      <div id="watching-list"></div>
+
+      <h2>Watchlist</h2>
+      <div id="watchlist-list"></div>
+
+      <h2>Paused</h2>
+      <div id="paused-list"></div>
+
+      <h2>Watched</h2>
+      <div id="watched-list"></div>
     </main>
     <script src="script.js"></script>
   </body>
