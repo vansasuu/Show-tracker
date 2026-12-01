@@ -13,10 +13,11 @@ shows.forEach(show => {
 });
 
 // ---------- PAGE ELEMENTS ----------
+// Each page has only some of these, so missing ones are null
 const watchingList = document.getElementById("watching-list");
 const watchlistList = document.getElementById("watchlist-list");
 const pausedList = document.getElementById("paused-list");
-const watchedList = document.getElementById("watched-list");
+const watchedHistory = document.getElementById("watched-history");
 const input = document.getElementById("show-input");
 const addButton = document.getElementById("add-button");
 const searchInput = document.getElementById("search-input");
@@ -89,7 +90,7 @@ function createCard(show, index) {
   episodeInput.value = show.episode;
   episodeInput.placeholder = "Episode";
 
-    if (show.seasonCounts) {
+  if (show.seasonCounts) {
     const seasons = show.seasonCounts.map(s => s.season_number);
     seasonInput.max = Math.max(...seasons);
   }
@@ -136,29 +137,63 @@ function fillList(container, entries, emptyText) {
   });
 }
 
+function renderHistory(entries) {
+  watchedHistory.innerHTML = "";
+  if (entries.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "No watched episodes yet.";
+    watchedHistory.appendChild(empty);
+    return;
+  }
+
+  entries.forEach(({ show }) => {
+    const block = document.createElement("div");
+    block.className = "history-block";
+
+    const heading = document.createElement("h3");
+    heading.textContent = show.title;
+    block.appendChild(heading);
+
+    const list = document.createElement("ul");
+    [...show.watched].reverse().forEach(w => {
+      const li = document.createElement("li");
+      const date = new Date(w.date).toLocaleDateString("en-GB");
+      li.textContent = "S" + w.season + "E" + w.episode + "  ·  " + date;
+      list.appendChild(li);
+    });
+
+    block.appendChild(list);
+    watchedHistory.appendChild(block);
+  });
+}
+
 function refresh() {
   const entries = shows.map((show, index) => ({ show, index }));
 
-  fillList(
-    watchingList,
-    entries.filter(e => e.show.status === "watching"),
-    "Nothing being watched yet. Search for a show to start."
-  );
-  fillList(
-    watchlistList,
-    entries.filter(e => e.show.status === "watchlist"),
-    "Your watchlist is empty."
-  );
-  fillList(
-    pausedList,
-    entries.filter(e => e.show.status === "paused"),
-    "No paused shows."
-  );
-  fillList(
-    watchedList,
-    entries.filter(e => e.show.watched && e.show.watched.length > 0),
-    "No watched episodes yet."
-  );
+  if (watchingList) {
+    fillList(
+      watchingList,
+      entries.filter(e => e.show.status === "watching"),
+      "Nothing being watched yet. Search for a show to start."
+    );
+  }
+  if (watchlistList) {
+    fillList(
+      watchlistList,
+      entries.filter(e => e.show.status === "watchlist"),
+      "Your watchlist is empty."
+    );
+  }
+  if (pausedList) {
+    fillList(
+      pausedList,
+      entries.filter(e => e.show.status === "paused"),
+      "No paused shows."
+    );
+  }
+  if (watchedHistory) {
+    renderHistory(entries.filter(e => e.show.watched && e.show.watched.length > 0));
+  }
 }
 
 // ---------- ACTIONS ----------
@@ -197,8 +232,11 @@ function markWatched(index) {
   });
 
   nextEpisode(index);
+  shows[index].status = "paused"; // Automatically pause after marking watched
+  saveShows();
+  refresh();
 }
-// ---------- ACTIONS ----------
+
 function setProgress(index, season, episode) {
   const show = shows[index];
   let max;
@@ -243,15 +281,6 @@ function removeShow(index) {
   refresh();
 }
 
-addButton.addEventListener("click", () => {
-  const title = input.value.trim();
-  if (title === "") return;
-  shows.push({ title: title, season: 1, episode: 1, status: "watching" });
-  input.value = "";
-  saveShows();
-  refresh();
-});
-
 // ---------- SEARCH ----------
 async function addFromResult(result, status) {
   const detailsRes = await fetch(`http://127.0.0.1:4000/show/${result.id}`);
@@ -295,7 +324,22 @@ async function searchShows() {
     });
 }
 
-searchButton.addEventListener("click", searchShows);
+// ---------- LISTENERS ----------
+// Guarded, because the Watched page doesn't have these buttons
+if (addButton) {
+  addButton.addEventListener("click", () => {
+    const title = input.value.trim();
+    if (title === "") return;
+    shows.push({ title: title, season: 1, episode: 1, status: "watching" });
+    input.value = "";
+    saveShows();
+    refresh();
+  });
+}
+
+if (searchButton) {
+  searchButton.addEventListener("click", searchShows);
+}
 
 // ---------- START ----------
 refresh();
