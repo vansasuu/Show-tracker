@@ -232,9 +232,6 @@ function markWatched(index) {
   });
 
   nextEpisode(index);
-  shows[index].status = "paused"; // Automatically pause after marking watched
-  saveShows();
-  refresh();
 }
 
 function setProgress(index, season, episode) {
