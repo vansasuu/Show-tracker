@@ -42,3 +42,11 @@ input {
 .show-card:hover {
   transform: translateY(-2px);
 }
+.last-watched {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.show-card:hover .last-watched {
+  opacity: 1;
+}

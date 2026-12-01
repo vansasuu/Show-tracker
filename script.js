@@ -30,6 +30,12 @@ function episodesInSeason(show) {
 function isInProgress(show) {
   return !show.finished && (show.season > 1 || show.episode > 1);
 }
+// ---------- LAST WATCHED ----------
+function lastWatchedText(show) {
+  if (!show.watched || show.watched.length === 0) return "";
+  const last = show.watched[show.watched.length - 1];
+  return "Last watched: S" + last.season + "E" + last.episode;
+}
 
 // ---------- CARDS ----------
 function createCard(show, index) {
@@ -55,6 +61,10 @@ function createCard(show, index) {
     ? "Finished"
     : "Season " + show.season + ", Episode " + show.episode;
 
+ const lastWatched = document.createElement("p");
+  lastWatched.textContent = lastWatchedText(show);
+  lastWatched.className = "last-watched";
+
   const watchButton = document.createElement("button");
   watchButton.textContent = "Mark watched";
   watchButton.disabled = show.finished === true;
@@ -66,6 +76,7 @@ function createCard(show, index) {
 
   info.appendChild(title);
   info.appendChild(status);
+  info.appendChild(lastWatched);
   info.appendChild(watchButton);
   info.appendChild(removeButton);
   card.appendChild(info);
