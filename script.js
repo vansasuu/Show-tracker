@@ -1064,3 +1064,11 @@ setTimeout(() => document.body.classList.add("settled"), 1000);
 refreshSeasonCounts();
 if (watchingList) refreshProviders();
 if (recsList) setupRecs();
+
+// ---------- OFFLINE (PWA) ----------
+// Service workers need http(s); skipped when the page is opened as a file
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
