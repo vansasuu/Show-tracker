@@ -1,11 +1,11 @@
 // ---------- DATA ----------
 const saved = localStorage.getItem("shows");
-const shows = saved
-  ? JSON.parse(saved)
-  : [
-      { title: "Stranger Things", season: 4, episode: 7, episodesPerSeason: 9, status: "watching" },
-      { title: "Attack on Titan", season: 2, episode: 3, episodesPerSeason: 12, status: "watching" }
-    ];
+const shows = saved ? JSON.parse(saved) : [];
+
+const SERVER = "http://127.0.0.1:4000";
+
+// Remembers the last "Mark watched" so it can be undone
+let lastMarked = null;
 
 // Older saved shows may not have a status yet
 shows.forEach(show => {
@@ -17,6 +17,7 @@ shows.forEach(show => {
 const watchingList = document.getElementById("watching-list");
 const watchlistList = document.getElementById("watchlist-list");
 const pausedList = document.getElementById("paused-list");
+const finishedList = document.getElementById("finished-list");
 const watchedHistory = document.getElementById("watched-history");
 const input = document.getElementById("show-input");
 const addButton = document.getElementById("add-button");
@@ -110,6 +111,9 @@ function createCard(show, index) {
   // Buttons depend on the show's status
   if (show.status === "watching") {
     info.appendChild(makeButton("Mark watched", () => markWatched(index), show.finished === true));
+    if (lastMarked && lastMarked.show === show) {
+      info.appendChild(makeButton("Undo", () => undoMarkWatched()));
+    }
     info.appendChild(makeButton("Pause", () => setStatus(index, "paused")));
   } else if (show.status === "paused") {
     info.appendChild(makeButton("Resume", () => setStatus(index, "watching")));
@@ -173,8 +177,15 @@ function refresh() {
   if (watchingList) {
     fillList(
       watchingList,
-      entries.filter(e => e.show.status === "watching"),
+      entries.filter(e => e.show.status === "watching" && !e.show.finished),
       "Nothing being watched yet. Search for a show to start."
+    );
+  }
+  if (finishedList) {
+    fillList(
+      finishedList,
+      entries.filter(e => e.show.status === "watching" && e.show.finished),
+      "No finished shows yet."
     );
   }
   if (watchlistList) {
@@ -224,6 +235,8 @@ function markWatched(index) {
   const show = shows[index];
   if (show.finished) return;
 
+  lastMarked = { show, season: show.season, episode: show.episode };
+
   if (!show.watched) show.watched = [];
   show.watched.push({
     season: show.season,
@@ -232,6 +245,18 @@ function markWatched(index) {
   });
 
   nextEpisode(index);
+}
+
+function undoMarkWatched() {
+  if (!lastMarked) return;
+  const { show, season, episode } = lastMarked;
+  show.watched.pop();
+  show.season = season;
+  show.episode = episode;
+  show.finished = false;
+  lastMarked = null;
+  saveShows();
+  refresh();
 }
 
 function setProgress(index, season, episode) {
@@ -262,29 +287,74 @@ function setProgress(index, season, episode) {
   show.season = season;
   show.episode = episode;
   show.finished = false;
+  lastMarked = null;
   saveShows();
   refresh();
 }
 
 function setStatus(index, status) {
   shows[index].status = status;
+  lastMarked = null;
   saveShows();
   refresh();
 }
 
 function removeShow(index) {
+  const show = shows[index];
+  const count = show.watched ? show.watched.length : 0;
+  const warning = count > 0
+    ? `Remove ${show.title}? This also deletes ${count} watched episode${count === 1 ? "" : "s"} from your history.`
+    : `Remove ${show.title}?`;
+  if (!confirm(warning)) return;
+
+  if (lastMarked && lastMarked.show === show) lastMarked = null;
   shows.splice(index, 1);
   saveShows();
   refresh();
 }
 
 // ---------- SEARCH ----------
-async function addFromResult(result, status) {
-  const detailsRes = await fetch(`http://127.0.0.1:4000/show/${result.id}`);
-  const details = await detailsRes.json();
-  const seasonCounts = details.seasons
+// Fetch JSON from the local server, with a clear message if it's not running
+async function serverGet(path) {
+  let res;
+  try {
+    res = await fetch(SERVER + path);
+  } catch {
+    throw new Error("Can't reach the server. In Terminal, run: node --env-file=.env server.js");
+  }
+  if (!res.ok) throw new Error("The server returned an error (" + res.status + "). Try again.");
+  return res.json();
+}
+
+function showMessage(text) {
+  searchResults.innerHTML = "";
+  const msg = document.createElement("p");
+  msg.className = "search-message";
+  msg.textContent = text;
+  searchResults.appendChild(msg);
+}
+
+function toSeasonCounts(details) {
+  return details.seasons
     .filter(s => s.season_number > 0)
     .map(s => ({ season_number: s.season_number, episode_count: s.episode_count }));
+}
+
+async function addFromResult(result, status) {
+  const existing = shows.find(s => s.tmdbId === result.id);
+  if (existing) {
+    alert(existing.title + " is already in your tracker.");
+    return;
+  }
+
+  let details;
+  try {
+    details = await serverGet(`/show/${result.id}`);
+  } catch (err) {
+    showMessage(err.message);
+    return;
+  }
+  const seasonCounts = toSeasonCounts(details);
 
   shows.push({
     title: result.name,
@@ -305,20 +375,95 @@ async function searchShows() {
   const query = searchInput.value.trim();
   if (query === "") return;
 
-  const res = await fetch(`http://127.0.0.1:4000/search?q=${encodeURIComponent(query)}`);
-  const data = await res.json();
+  showMessage("Searching…");
+  let data;
+  try {
+    data = await serverGet(`/search?q=${encodeURIComponent(query)}`);
+  } catch (err) {
+    showMessage(err.message);
+    return;
+  }
+
+  const tvResults = data.results.filter(result => result.media_type === "tv");
+  if (tvResults.length === 0) {
+    showMessage("No TV shows found for \"" + query + "\".");
+    return;
+  }
 
   searchResults.innerHTML = "";
-  data.results
-    .filter(result => result.media_type === "tv")
-    .forEach(result => {
-      const item = document.createElement("p");
-      item.textContent = (result.name || "") + " (" + (result.first_air_date || "unknown year") + ")";
+  tvResults.forEach(result => {
+    const item = document.createElement("p");
 
-      item.appendChild(makeButton("Add", () => addFromResult(result, "watching")));
-      item.appendChild(makeButton("Add to watchlist", () => addFromResult(result, "watchlist")));
-      searchResults.appendChild(item);
-    });
+    const thumb = document.createElement("img");
+    thumb.className = "result-poster";
+    thumb.alt = "";
+    if (result.poster_path) {
+      thumb.src = "https://image.tmdb.org/t/p/w92" + result.poster_path;
+    } else {
+      thumb.classList.add("no-poster");
+    }
+
+    const label = document.createElement("span");
+    label.className = "result-title";
+    const year = result.first_air_date ? result.first_air_date.slice(0, 4) : "unknown year";
+    label.textContent = (result.name || "") + " (" + year + ")";
+
+    const buttons = document.createElement("span");
+    buttons.className = "result-buttons";
+    if (shows.some(s => s.tmdbId === result.id)) {
+      buttons.appendChild(makeButton("Already added", () => {}, true));
+    } else {
+      buttons.appendChild(makeButton("Add", () => addFromResult(result, "watching")));
+      buttons.appendChild(makeButton("Add to watchlist", () => addFromResult(result, "watchlist")));
+    }
+
+    item.append(thumb, label, buttons);
+    searchResults.appendChild(item);
+  });
+}
+
+// When a show gets new seasons on TMDB, update the saved counts.
+// Runs quietly on page load; if the server is off, it just skips.
+async function refreshSeasonCounts() {
+  const tracked = shows.filter(s => s.tmdbId);
+  if (tracked.length === 0) return;
+
+  let changed = false;
+  for (const show of tracked) {
+    let details;
+    try {
+      details = await serverGet(`/show/${show.tmdbId}`);
+    } catch {
+      return;
+    }
+    const fresh = toSeasonCounts(details);
+    if (JSON.stringify(fresh) === JSON.stringify(show.seasonCounts)) continue;
+
+    const hadMore = show.finished && fresh.some(s =>
+      s.episode_count > 0 &&
+      (s.season_number > show.season ||
+        (s.season_number === show.season && s.episode_count > show.episode))
+    );
+    show.seasonCounts = fresh;
+    if (hadMore) {
+      // Pick up right after the last watched episode
+      show.finished = false;
+      const current = fresh.find(s => s.season_number === show.season);
+      if (current && current.episode_count > show.episode) {
+        show.episode++;
+      } else {
+        const next = fresh.find(s => s.season_number > show.season && s.episode_count > 0);
+        show.season = next.season_number;
+        show.episode = 1;
+      }
+    }
+    changed = true;
+  }
+
+  if (changed) {
+    saveShows();
+    refresh();
+  }
 }
 
 // ---------- LISTENERS ----------
@@ -336,7 +481,17 @@ if (addButton) {
 
 if (searchButton) {
   searchButton.addEventListener("click", searchShows);
+  searchInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") searchShows();
+  });
+}
+
+if (input) {
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") addButton.click();
+  });
 }
 
 // ---------- START ----------
 refresh();
+refreshSeasonCounts();
