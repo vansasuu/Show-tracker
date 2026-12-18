@@ -208,7 +208,7 @@ a {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
   gap: 1rem;
 }
 
@@ -559,8 +559,8 @@ select:focus {
 }
 
 .poster {
-  width: 104px;
-  min-width: 104px;
+  width: 96px;
+  min-width: 96px;
   height: fit-content;
   aspect-ratio: 2 / 3;
   object-fit: cover;
@@ -620,6 +620,10 @@ select:focus {
   background: var(--gradient);
   transform-origin: left;
   animation: grow 0.8s var(--ease) both;
+}
+
+.actions:empty {
+  display: none;
 }
 
 .actions {
@@ -989,7 +993,7 @@ a.providers:hover img {
 .top-shows {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 1rem 1.2rem;
   display: grid;
   gap: 0.5rem;
 }

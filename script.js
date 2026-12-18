@@ -162,8 +162,10 @@ function createCard(show, index) {
 
   // Main actions depend on the show's status
   const actions = el("div", "actions");
-  if (show.status === "watching") {
-    actions.appendChild(makeButton("Mark watched", () => markWatched(index), show.finished === true, "btn-primary"));
+  if (show.status === "watching" && show.finished) {
+    // Finished: nothing to mark. Kept on the list in case TMDB adds a season.
+  } else if (show.status === "watching") {
+    actions.appendChild(makeButton("Mark watched", () => markWatched(index), false, "btn-primary"));
     if (lastMarked && lastMarked.show === show) {
       actions.appendChild(makeButton("Undo", () => undoMarkWatched(), false, "btn-ghost"));
     }
@@ -398,7 +400,8 @@ function upNextLabel(info) {
   if (info.kind === "new") return "New episode out";
   const e = info.ep;
   const prefix = e.episode === 1 ? "Season " + e.season + " starts " : "S" + e.season + "E" + e.episode + " ";
-  return prefix + friendlyDate(e.air_date);
+  const when = friendlyDate(e.air_date);
+  return prefix + (when === "today" || when === "tomorrow" ? when : "on " + when);
 }
 
 function renderUpNext() {
@@ -968,7 +971,7 @@ async function searchShows() {
           btn.disabled = false;
         }
       };
-      const watchBtn = makeButton("Watching", () => {}, false, "btn-primary btn-small");
+      const watchBtn = makeButton("+ Watching", () => {}, false, "btn-primary btn-small");
       const listBtn = makeButton("+ Watchlist", () => {}, false, "btn-secondary btn-small");
       watchBtn.addEventListener("click", add("watching", watchBtn));
       listBtn.addEventListener("click", add("watchlist", listBtn));
