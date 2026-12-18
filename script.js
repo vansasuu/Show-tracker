@@ -42,6 +42,9 @@ const searchButton = $("search-button");
 const searchResults = $("search-results");
 const upNextSection = $("up-next-section");
 const upNextList = $("up-next");
+const recsSection = $("recs-section");
+const recsSeed = $("recs-seed");
+const recsList = $("recs");
 
 // ---------- HELPERS ----------
 function saveShows() {
@@ -511,6 +514,86 @@ function decorateCard(show, badges, body) {
   }
 }
 
+// ---------- RECOMMENDATIONS ----------
+// "Because you watched X": X defaults to the show you marked most recently
+function recSeeds() {
+  const lastDate = s => (s.watched && s.watched.length ? s.watched[s.watched.length - 1].date : "");
+  return shows
+    .map((show, i) => ({ show, i }))
+    .filter(x => x.show.tmdbId && x.show.status !== "watchlist")
+    .sort((a, b) => lastDate(b.show).localeCompare(lastDate(a.show)) || b.i - a.i)
+    .map(x => x.show);
+}
+
+async function getRecommendations(id) {
+  const key = "recc-recs-" + id;
+  const cached = sessionStorage.getItem(key);
+  if (cached) {
+    try { return JSON.parse(cached); } catch { /* fetch again */ }
+  }
+  const data = await serverGet(`/recommendations/${id}`);
+  const results = (data.results || []).map(r => ({
+    id: r.id, name: r.name, poster_path: r.poster_path, first_air_date: r.first_air_date
+  }));
+  try { sessionStorage.setItem(key, JSON.stringify(results)); } catch { /* storage full */ }
+  return results;
+}
+
+async function renderRecs() {
+  const seedId = Number(recsSeed.value);
+  if (!seedId) return;
+  recsList.setAttribute("aria-busy", "true");
+
+  let results;
+  try {
+    results = await getRecommendations(seedId);
+  } catch {
+    recsSection.hidden = true; // server off: hide quietly
+    return;
+  } finally {
+    recsList.removeAttribute("aria-busy");
+  }
+  if (Number(recsSeed.value) !== seedId) return; // seed changed while loading
+
+  const fresh = results.filter(r => !shows.some(s => s.tmdbId === r.id)).slice(0, 14);
+  recsList.innerHTML = "";
+  recsSection.hidden = false;
+  if (fresh.length === 0) {
+    recsList.appendChild(el("p", "empty", "No new recommendations for this one. Try another show."));
+    return;
+  }
+
+  fresh.forEach((rec, i) => {
+    const card = el("div", "rec");
+    card.style.setProperty("--i", i);
+    card.appendChild(posterNode(rec.poster_path, rec.name, "w342", "rec-poster"));
+    card.appendChild(el("p", "rec-title", rec.name));
+    card.appendChild(el("p", "rec-year", rec.first_air_date ? rec.first_air_date.slice(0, 4) : ""));
+    const btn = makeButton("+ Watchlist", async () => {
+      btn.disabled = true;
+      const ok = await addFromResult(rec, "watchlist");
+      btn.textContent = ok ? "Added" : "+ Watchlist";
+      btn.disabled = ok;
+    }, false, "btn-secondary btn-small");
+    btn.setAttribute("aria-label", "Add " + rec.name + " to watchlist");
+    card.appendChild(btn);
+    recsList.appendChild(card);
+  });
+}
+
+function setupRecs() {
+  const seeds = recSeeds();
+  if (seeds.length === 0) return;
+  recsSeed.innerHTML = "";
+  seeds.forEach(show => {
+    const option = el("option", "", show.title);
+    option.value = show.tmdbId;
+    recsSeed.appendChild(option);
+  });
+  recsSeed.addEventListener("change", renderRecs);
+  renderRecs();
+}
+
 // ---------- ACTIONS ----------
 function nextEpisode(index) {
   const show = shows[index];
@@ -832,3 +915,4 @@ refresh();
 setTimeout(() => document.body.classList.add("settled"), 1000);
 refreshSeasonCounts();
 if (watchingList) refreshProviders();
+if (recsList) setupRecs();
