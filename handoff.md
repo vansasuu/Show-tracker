@@ -4,7 +4,15 @@
 
 A web app where people track the TV shows they're watching and never lose their place. Shows come from TMDB (The Movie Database), so search results include real posters and season/episode counts. Progress is saved in the browser for now. Longer term: accounts, a real database, streaming-service status via APIs, recommendations, and a mobile app.
 
-## Where things stand
+## Upgrade (branch `upgrade`, Dec 2026)
+
+Built on top of `quick-fixes`. Not merged or pushed yet.
+- Vercel-ready: `api/` serverless functions (search, show, providers, recommendations) share `api/_lib/tmdb.js` with `server.js`. `script.js` uses port 4000 on localhost/file, `/api` elsewhere.
+- Up next badges and strip, where to watch (GB, JustWatch via TMDB), "Because you watched" recommendations, Stats page, PWA (manifest, icons, `sw.js`), full redesign.
+- TMDB extras cached in localStorage `recc-meta`; `shows` format unchanged.
+- To deploy: merge `upgrade` into `main`, push, import the repo on Vercel, set `TMDB_API_KEY`. See README.
+
+## Where things stand (before the upgrade)
 
 **Working (on `main`, pushed to GitHub at `76340da`)**
 - Search TMDB for TV shows through the local server, and add a show with "Add" (Currently watching) or "Add to watchlist".

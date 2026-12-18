@@ -10,8 +10,13 @@ Recc is a web app for tracking the TV shows you're watching. Search for a show, 
 - **Set progress** to start a show at any season and episode, with validation so impossible values are rejected.
 - **Mark watched** records each episode with a date, then moves you on.
 - **Finished state.** Shows stop at their last season and show "Finished."
-- **Persistent storage.** Your list survives a refresh.
-- **Dark, responsive design** with card hover effects and a grid that works on phones.
+- **Up next.** "New episode out" badges and next air dates (from TMDB), plus an Up next strip at the top.
+- **Where to watch (UK).** Streaming service logos on each card, linking to the TMDB watch page. Data by JustWatch via TMDB.
+- **Because you watched…** TMDB recommendations with one-click add to your watchlist.
+- **Stats page.** Episodes watched, estimated hours, shows finished, current and longest streak, last 30 days, most watched.
+- **Installable (PWA).** Add Recc to your phone's home screen; the app shell opens offline.
+- **Persistent storage.** Your list survives a refresh. Older saved lists still load unchanged.
+- **Dark green/blue responsive design** with subtle motion that switches off if your system asks for reduced motion.
 
 ## How it works
 
@@ -19,16 +24,20 @@ Recc has three parts:
 
 | File | Role |
 | --- | --- |
-| `index.html` | Page structure: search, add, and the four lists. |
-| `style.css` | Look and layout: the dark theme, cards, and responsive grid. |
-| `script.js` | Behaviour in the browser: searching, adding, progress, and saving. |
-| `server.js` | A small local server that calls TMDB with your secret key. |
+| `index.html` | Tracker: search, Up next, the four lists, recommendations. |
+| `watched.html` | Watched history, grouped by show. |
+| `stats.html` | Stats page. |
+| `style.css` | Look and layout: theme, cards, grid, motion. |
+| `script.js` | Behaviour in the browser, shared by all pages. |
+| `server.js` | Local dev server (port 4000) that calls TMDB with your secret key. |
+| `api/` | The same routes as Vercel serverless functions, for the deployed site. |
+| `manifest.json`, `sw.js`, `icons/` | PWA: install info, offline app shell, app icons. |
 
 The browser never sees your TMDB key. A search goes like this:
 
 1. You type a title and click **Search**.
-2. `script.js` asks the local server: `http://127.0.0.1:4000/search?q=...`.
-3. `server.js` adds your key and asks TMDB.
+2. `script.js` asks the server: `http://127.0.0.1:4000/search?q=...` locally, or `/api/search?q=...` on Vercel.
+3. `server.js` (or the Vercel function) adds your key and asks TMDB.
 4. TMDB's results come back to the page and are shown as options to add.
 
 ## Getting started
@@ -59,7 +68,9 @@ Keep this running. You should see `Server running at http://localhost:4000`. Sea
 
 ### 4. Open the app
 
-Open `index.html` with the VS Code Live Server extension (right-click the file, then **Open with Live Server**).
+Open `index.html` with the VS Code Live Server extension (right-click the file, then **Open with Live Server**). Any static server works too, for example `python3 -m http.server 5500`.
+
+The service worker fetches fresh files first, so a normal refresh picks up your edits. It only caches the app shell, never TMDB data.
 
 ## Deploy on Vercel (no terminal needed)
 
@@ -94,19 +105,22 @@ The shared TMDB code lives in `api/_lib/tmdb.js` (files starting with `_` are no
 
 ## Notes
 
+- Saved data: the `shows` key keeps its original format. TMDB extras (next episode, runtime, where to watch) are cached separately under `recc-meta`, so deleting that key is always safe.
+- Hours watched is an estimate: TMDB's episode runtime, or 45 minutes when TMDB has none.
+
 - Season and episode counts come from TMDB. Some shows have gaps or late updates there, so counts can occasionally be wrong.
 - Shows you add by hand have no season data, so they use a default of 10 episodes per season.
 - Progress is saved per browser and doesn't sync between devices yet.
 
 ## Roadmap
 
-- Show the last watched episode on each card.
 - Replace the starter shows with TMDB-backed entries.
-- "Where to watch" using TMDB watch providers.
-- Recommendations based on genres and ratings.
+- Let the user choose their where-to-watch region (currently UK).
 - Accounts and a real database, so progress syncs across devices.
 - A mobile app.
 
 ## Credits
 
-This product uses the TMDB API but is not endorsed or certified by TMDB.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Where-to-watch data is provided by JustWatch via TMDB.
+
+The footer uses a text "TMDB" link. To use TMDB's official logo instead, download it from themoviedb.org/about/logos-attribution, save it in `icons/`, and swap it into the footer.
