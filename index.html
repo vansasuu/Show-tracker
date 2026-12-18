@@ -1,38 +1,74 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title>Show Tracker</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Recc · Show Tracker</title>
+    <meta name="description" content="Track the TV shows you're watching and never lose your place.">
+    <meta name="theme-color" content="#071113">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
-    <main class="app">
-      <nav class="nav">
-        <a href="index.html" class="active">Tracker</a>
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Recc home">
+        <img class="brand-mark" src="icons/icon.svg" alt="" width="28" height="28">
+        <span>Recc</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html" class="active" aria-current="page">Tracker</a>
         <a href="watched.html">Watched</a>
       </nav>
+    </header>
 
-      <h1>Show Tracker</h1>
-      <p>Track what you're watching and pick what's next.</p>
+    <main class="app">
+      <section class="hero">
+        <h1>Never lose your place.</h1>
+        <p class="lede">Track what you're watching and pick what's next.</p>
 
-      <input id="search-input" type="text" placeholder="Search TMDB for a show">
-      <button id="search-button">Search</button>
-      <div id="search-results"></div>
+        <div class="search">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search-input" type="search" placeholder="Search for a TV show…" autocomplete="off" aria-label="Search TMDB for a TV show">
+          <button id="search-button" class="btn btn-primary" type="button">Search</button>
+        </div>
+        <div id="search-results" class="results" aria-live="polite"></div>
 
-      <input id="show-input" type="text" placeholder="Enter show name">
-      <button id="add-button">Add Show</button>
+        <details class="manual-add">
+          <summary>Can't find it? Add a show by name</summary>
+          <div class="manual-row">
+            <input id="show-input" type="text" placeholder="Show name" aria-label="Show name">
+            <button id="add-button" class="btn btn-secondary" type="button">Add show</button>
+          </div>
+        </details>
+      </section>
 
-      <h2>Currently watching</h2>
-      <div id="watching-list"></div>
+      <section class="section">
+        <h2 class="section-title">Currently watching <span class="count" data-count-for="watching-list"></span></h2>
+        <div id="watching-list" class="grid"></div>
+      </section>
 
-      <h2>Watchlist</h2>
-      <div id="watchlist-list"></div>
+      <section class="section">
+        <h2 class="section-title">Watchlist <span class="count" data-count-for="watchlist-list"></span></h2>
+        <div id="watchlist-list" class="grid"></div>
+      </section>
 
-      <h2>Paused</h2>
-      <div id="paused-list"></div>
+      <section class="section">
+        <h2 class="section-title">Paused <span class="count" data-count-for="paused-list"></span></h2>
+        <div id="paused-list" class="grid"></div>
+      </section>
 
-      <h2>Finished</h2>
-      <div id="finished-list"></div>
+      <section class="section">
+        <h2 class="section-title">Finished <span class="count" data-count-for="finished-list"></span></h2>
+        <div id="finished-list" class="grid"></div>
+      </section>
     </main>
+
+    <footer class="footer">
+      <a class="tmdb-mark" href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>
+      <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="script.js"></script>
   </body>
 </html>
