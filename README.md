@@ -61,6 +61,28 @@ Keep this running. You should see `Server running at http://localhost:4000`. Sea
 
 Open `index.html` with the VS Code Live Server extension (right-click the file, then **Open with Live Server**).
 
+## Deploy on Vercel (no terminal needed)
+
+The `api/` folder holds Vercel serverless functions that do the same job as `server.js`, so the deployed site needs no separate server.
+
+1. Push the repo to GitHub (the `main` branch is what Vercel deploys).
+2. On [vercel.com](https://vercel.com), click **Add New → Project** and import the GitHub repo. Leave the framework preset as **Other** and the build settings empty.
+3. Under **Settings → Environment Variables**, add `TMDB_API_KEY` with your TMDB key (v3 key or v4 read token both work). Apply it to Production and Preview.
+4. Deploy (or **Redeploy** after adding the variable). Every push to `main` redeploys automatically.
+
+On the deployed site, `script.js` calls same-origin `/api/...`. When you open the app on `localhost`, `127.0.0.1`, or as a file, it calls `http://127.0.0.1:4000` (your local `server.js`) instead.
+
+### API routes
+
+| Local (`server.js`) | Vercel | Returns |
+| --- | --- | --- |
+| `/search?q=` | `/api/search?q=` | TMDB multi-search |
+| `/show/:id` | `/api/show/:id` | TMDB TV details |
+| `/providers/:id?region=GB` | `/api/providers/:id?region=GB` | Where to watch in one region |
+| `/recommendations/:id` | `/api/recommendations/:id` | TMDB recommendations |
+
+The shared TMDB code lives in `api/_lib/tmdb.js` (files starting with `_` are not turned into routes).
+
 ## Using the app
 
 - **Add a show:** search for it and click **Add** (currently watching) or **Add to watchlist**.

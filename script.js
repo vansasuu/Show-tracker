@@ -2,7 +2,10 @@
 const saved = localStorage.getItem("shows");
 const shows = saved ? JSON.parse(saved) : [];
 
-const SERVER = "http://127.0.0.1:4000";
+// Local dev talks to server.js on port 4000; a deployed site (Vercel) uses its own /api functions
+const IS_LOCAL = location.protocol === "file:" ||
+  ["localhost", "127.0.0.1", ""].includes(location.hostname);
+const SERVER = IS_LOCAL ? "http://127.0.0.1:4000" : "/api";
 
 // Remembers the last "Mark watched" so it can be undone
 let lastMarked = null;
@@ -320,7 +323,9 @@ async function serverGet(path) {
   try {
     res = await fetch(SERVER + path);
   } catch {
-    throw new Error("Can't reach the server. In Terminal, run: node --env-file=.env server.js");
+    throw new Error(IS_LOCAL
+      ? "Can't reach the server. In Terminal, run: node --env-file=.env server.js"
+      : "Can't reach the server. Check your connection and try again.");
   }
   if (!res.ok) throw new Error("The server returned an error (" + res.status + "). Try again.");
   return res.json();
