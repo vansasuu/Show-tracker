@@ -40,6 +40,8 @@ const addButton = $("add-button");
 const searchInput = $("search-input");
 const searchButton = $("search-button");
 const searchResults = $("search-results");
+const upNextSection = $("up-next-section");
+const upNextList = $("up-next");
 
 // ---------- HELPERS ----------
 function saveShows() {
@@ -206,9 +208,6 @@ function createCard(show, index) {
   return card;
 }
 
-// Replaced by feature code further down; kept as a no-op default
-function decorateCard() {}
-
 // ---------- RENDER ----------
 function fillList(container, entries, emptyText) {
   container.innerHTML = "";
@@ -300,8 +299,217 @@ function refresh() {
   afterRefresh();
 }
 
-// Replaced by feature code further down; kept as a no-op default
-function afterRefresh() {}
+// Extra bits each page draws after the lists
+function afterRefresh() {
+  if (upNextList) renderUpNext();
+}
+
+// ---------- SHOW META ----------
+// TMDB extras (next episode, runtime, where to watch) are cached in their own
+// localStorage key, "recc-meta", keyed by tmdbId, so the "shows" format stays as it was.
+const meta = loadJSON("recc-meta", {});
+const DAY = 24 * 60 * 60 * 1000;
+const REGION = "GB";
+
+function saveMeta() {
+  localStorage.setItem("recc-meta", JSON.stringify(meta));
+}
+
+function metaFor(show) {
+  return show.tmdbId ? meta[show.tmdbId] || null : null;
+}
+
+function pickEpisode(e) {
+  return e ? { season: e.season_number, episode: e.episode_number, air_date: e.air_date || null, name: e.name || "" } : null;
+}
+
+// Called with TMDB details whenever we fetch /show/:id
+function onDetails(id, details) {
+  const m = meta[id] || (meta[id] = {});
+  const runtimes = (details.episode_run_time || []).filter(n => n > 0);
+  const lastRuntime = details.last_episode_to_air && details.last_episode_to_air.runtime;
+  m.runtime = runtimes.length
+    ? Math.round(runtimes.reduce((a, b) => a + b, 0) / runtimes.length)
+    : lastRuntime || m.runtime || null;
+  m.next = pickEpisode(details.next_episode_to_air);
+  m.last = pickEpisode(details.last_episode_to_air);
+  m.tvStatus = details.status || null;
+  m.detailsAt = Date.now();
+  saveMeta();
+}
+
+// ---------- UP NEXT ----------
+function dateKey(date) {
+  const d = new Date(date);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function daysFromToday(isoDay) {
+  const [y, m, d] = isoDay.split("-").map(Number);
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((new Date(y, m - 1, d) - start) / DAY);
+}
+
+function friendlyDate(isoDay) {
+  const days = daysFromToday(isoDay);
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  const [y, m, d] = isoDay.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  if (days > 1 && days < 7) return date.toLocaleDateString("en-GB", { weekday: "long" });
+  return date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+}
+
+function cmpEpisode(aS, aE, bS, bE) {
+  return aS - bS || aE - bE;
+}
+
+// What's happening with a show's next episode:
+// { kind: "new" } when the episode you're on came out in the last 14 days,
+// { kind: "soon", ep } when you're caught up and TMDB has a date for the next one.
+function upNextInfo(show) {
+  const m = metaFor(show);
+  if (!m) return null;
+
+  // Latest episode that has aired (next_episode_to_air can be today)
+  let latest = m.last;
+  if (m.next && m.next.air_date && daysFromToday(m.next.air_date) <= 0) latest = m.next;
+  const upcoming = m.next && m.next.air_date && daysFromToday(m.next.air_date) > 0 ? m.next : null;
+
+  if (!show.finished) {
+    const aired = latest && cmpEpisode(show.season, show.episode, latest.season, latest.episode) <= 0;
+    if (aired) {
+      const recent = latest.air_date && daysFromToday(latest.air_date) >= -14;
+      if (recent && show.season === latest.season) return { kind: "new", ep: latest };
+      return null;
+    }
+  }
+  if (upcoming) return { kind: "soon", ep: upcoming };
+  return null;
+}
+
+function upNextLabel(info) {
+  if (info.kind === "new") return "New episode out";
+  const e = info.ep;
+  const prefix = e.episode === 1 ? "Season " + e.season + " starts " : "S" + e.season + "E" + e.episode + " ";
+  return prefix + friendlyDate(e.air_date);
+}
+
+function renderUpNext() {
+  const items = shows
+    .filter(s => s.status === "watching")
+    .map(show => ({ show, info: upNextInfo(show) }))
+    .filter(x => x.info)
+    .sort((a, b) => {
+      if (a.info.kind !== b.info.kind) return a.info.kind === "new" ? -1 : 1;
+      return (a.info.ep.air_date || "").localeCompare(b.info.ep.air_date || "");
+    });
+
+  upNextList.innerHTML = "";
+  upNextSection.hidden = items.length === 0;
+  items.forEach(({ show, info }, i) => {
+    const item = el("div", "up-next-item" + (info.kind === "new" ? " is-new" : ""));
+    item.style.setProperty("--i", i);
+    item.appendChild(posterNode(show.poster, show.title, "w92", "thumb"));
+    const text = el("div");
+    text.appendChild(el("strong", "", show.title));
+    text.appendChild(el("span", "", info.kind === "new"
+      ? "New: S" + info.ep.season + "E" + info.ep.episode + " is out"
+      : upNextLabel(info)));
+    item.appendChild(text);
+    upNextList.appendChild(item);
+  });
+}
+
+// ---------- WHERE TO WATCH ----------
+function providerList(p) {
+  if (!p) return { logos: [], label: "" };
+  let list = [...p.flatrate, ...p.free, ...p.ads];
+  let label = "";
+  if (list.length === 0) {
+    list = [...p.rent, ...p.buy];
+    if (list.length) label = "Rent or buy";
+  }
+  // Drop duplicates and "X Amazon Channel" style add-ons when the main service is there
+  const seen = new Set();
+  const unique = list.filter(x => !seen.has(x.provider_id) && seen.add(x.provider_id));
+  const main = unique.filter(x => !/channel$/i.test(x.provider_name));
+  return { logos: (main.length ? main : unique).slice(0, 5), label };
+}
+
+function providersNode(show) {
+  const m = metaFor(show);
+  if (!m || !m.providersAt) return null;
+  const { logos, label } = providerList(m.providers);
+  const node = el(m.providers && m.providers.link ? "a" : "div", "providers");
+  if (node.tagName === "A") {
+    node.href = m.providers.link;
+    node.target = "_blank";
+    node.rel = "noopener";
+  }
+  node.title = "Where to watch in the UK. Data by JustWatch via TMDB.";
+
+  if (logos.length === 0) {
+    node.appendChild(el("span", "", "Not streaming in the UK right now"));
+  } else {
+    if (label) node.appendChild(el("span", "", label + ":"));
+    logos.forEach(x => {
+      const img = el("img");
+      img.src = IMG + "w92" + x.logo_path;
+      img.alt = x.provider_name;
+      img.title = x.provider_name;
+      img.loading = "lazy";
+      node.appendChild(img);
+    });
+  }
+  node.appendChild(el("span", "via", "via JustWatch"));
+  return node;
+}
+
+async function refreshProviders() {
+  const due = shows.filter(s => {
+    if (!s.tmdbId || (s.status === "watching" && s.finished)) return false;
+    const m = meta[s.tmdbId];
+    return !m || !m.providersAt || Date.now() - m.providersAt > DAY;
+  });
+  if (due.length === 0) return;
+
+  let got = false;
+  await Promise.all(due.map(async show => {
+    try {
+      const p = await serverGet(`/providers/${show.tmdbId}?region=${REGION}`);
+      const m = meta[show.tmdbId] || (meta[show.tmdbId] = {});
+      m.providers = p;
+      m.providersAt = Date.now();
+      got = true;
+    } catch {
+      // server off or TMDB hiccup: try again next load
+    }
+  }));
+  if (got) {
+    saveMeta();
+    refresh();
+  }
+}
+
+// Adds badges and the where-to-watch row to a card
+function decorateCard(show, badges, body) {
+  const info = upNextInfo(show);
+  if (info && (show.status === "watching" || show.status === "paused")) {
+    const badge = el("span", "badge " + (info.kind === "new" ? "badge-new" : "badge-soon"), upNextLabel(info));
+    if (info.ep.name) badge.title = info.ep.name;
+    badges.appendChild(badge);
+  }
+  const m = metaFor(show);
+  if (m && m.tvStatus === "Ended" && show.status === "watchlist") {
+    badges.appendChild(el("span", "badge", "Complete series"));
+  }
+  if (!(show.status === "watching" && show.finished)) {
+    const providers = providersNode(show);
+    if (providers) body.appendChild(providers);
+  }
+}
 
 // ---------- ACTIONS ----------
 function nextEpisode(index) {
@@ -471,9 +679,6 @@ async function addFromResult(result, status) {
   return true;
 }
 
-// Replaced by feature code further down; kept as a no-op default
-function onDetails() {}
-
 async function searchShows() {
   const query = searchInput.value.trim();
   if (query === "") return;
@@ -623,4 +828,7 @@ if (input) {
 
 // ---------- START ----------
 refresh();
+// After the first paint, redraws (from background updates or actions) skip the entrance animation
+setTimeout(() => document.body.classList.add("settled"), 1000);
 refreshSeasonCounts();
+if (watchingList) refreshProviders();
