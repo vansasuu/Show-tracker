@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stats · Recc</title>
+    <meta name="theme-color" content="#071113">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Recc home">
+        <img class="brand-mark" src="icons/icon.svg" alt="" width="28" height="28">
+        <span>Recc</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html">Tracker</a>
+        <a href="watched.html">Watched</a>
+        <a href="stats.html" class="active" aria-current="page">Stats</a>
+      </nav>
+    </header>
+
+    <main class="app">
+      <section class="hero hero-compact">
+        <h1>Your stats</h1>
+        <p class="lede">What you've watched, in numbers.</p>
+      </section>
+
+      <div id="stats" class="stats"></div>
+    </main>
+
+    <footer class="footer">
+      <a class="tmdb-mark" href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>
+      <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="script.js"></script>
+  </body>
+</html>

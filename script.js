@@ -45,6 +45,7 @@ const upNextList = $("up-next");
 const recsSection = $("recs-section");
 const recsSeed = $("recs-seed");
 const recsList = $("recs");
+const statsRoot = $("stats");
 
 // ---------- HELPERS ----------
 function saveShows() {
@@ -305,6 +306,7 @@ function refresh() {
 // Extra bits each page draws after the lists
 function afterRefresh() {
   if (upNextList) renderUpNext();
+  if (statsRoot) renderStats();
 }
 
 // ---------- SHOW META ----------
@@ -592,6 +594,152 @@ function setupRecs() {
   });
   recsSeed.addEventListener("change", renderRecs);
   renderRecs();
+}
+
+// ---------- STATS ----------
+const DEFAULT_RUNTIME = 45; // minutes, when TMDB has no runtime for a show
+
+function streaks(dayKeys) {
+  const days = new Set(dayKeys);
+  const shift = (key, n) => {
+    const [y, m, d] = key.split("-").map(Number);
+    return dateKey(new Date(y, m - 1, d + n));
+  };
+  // Current streak: counts back from today, or from yesterday if nothing is marked today yet
+  let cursor = dateKey(new Date());
+  if (!days.has(cursor)) cursor = shift(cursor, -1);
+  let current = 0;
+  while (days.has(cursor)) {
+    current++;
+    cursor = shift(cursor, -1);
+  }
+  let longest = 0;
+  days.forEach(key => {
+    if (days.has(shift(key, -1))) return; // not the start of a run
+    let run = 0;
+    let k = key;
+    while (days.has(k)) {
+      run++;
+      k = shift(k, 1);
+    }
+    longest = Math.max(longest, run);
+  });
+  return { current, longest };
+}
+
+function computeStats() {
+  let episodes = 0;
+  let minutes = 0;
+  let estimated = false;
+  const dayKeys = [];
+  const perShow = [];
+
+  shows.forEach(show => {
+    const watched = show.watched || [];
+    if (watched.length === 0) return;
+    const m = metaFor(show);
+    const runtime = m && m.runtime ? m.runtime : DEFAULT_RUNTIME;
+    if (!(m && m.runtime)) estimated = true;
+    episodes += watched.length;
+    minutes += watched.length * runtime;
+    watched.forEach(w => dayKeys.push(dateKey(w.date)));
+    perShow.push({ title: show.title, count: watched.length });
+  });
+
+  const weekAgo = dateKey(new Date(Date.now() - 6 * DAY));
+  return {
+    episodes,
+    hours: minutes / 60,
+    estimated,
+    finished: shows.filter(s => s.finished).length,
+    watchingNow: shows.filter(s => s.status === "watching" && !s.finished).length,
+    thisWeek: dayKeys.filter(k => k >= weekAgo).length,
+    dayKeys,
+    perShow: perShow.sort((a, b) => b.count - a.count),
+    ...streaks(dayKeys)
+  };
+}
+
+function tile(label, value, note, i) {
+  const t = el("div", "tile");
+  t.style.setProperty("--i", i);
+  t.appendChild(el("p", "tile-label", label));
+  t.appendChild(el("p", "tile-value", value));
+  if (note) t.appendChild(el("p", "tile-note", note));
+  return t;
+}
+
+function renderStats() {
+  const st = computeStats();
+  statsRoot.innerHTML = "";
+
+  const tiles = el("div", "tiles");
+  const hours = st.hours >= 10 ? Math.round(st.hours) : Math.round(st.hours * 10) / 10;
+  tiles.append(
+    tile("Episodes watched", st.episodes.toLocaleString("en-GB"), st.thisWeek + " in the last 7 days", 0),
+    tile("Hours watched", "≈ " + hours.toLocaleString("en-GB"),
+      st.estimated ? "Estimate. Uses " + DEFAULT_RUNTIME + " min where TMDB has no runtime" : "Estimate from TMDB runtimes", 1),
+    tile("Shows finished", String(st.finished), st.watchingNow + " in progress", 2),
+    tile("Current streak", st.current + (st.current === 1 ? " day" : " days"),
+      "Longest: " + st.longest + (st.longest === 1 ? " day" : " days"), 3)
+  );
+  statsRoot.appendChild(tiles);
+
+  // Episodes per day, last 30 days (one series, so no legend; hover shows the value)
+  const section = el("section", "section");
+  section.appendChild(el("h2", "section-title", "Last 30 days"));
+  const chart = el("div", "chart");
+  const bars = el("div", "bars");
+  bars.setAttribute("role", "img");
+  const counts = {};
+  st.dayKeys.forEach(k => { counts[k] = (counts[k] || 0) + 1; });
+  const days = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days.push({ key: dateKey(d), date: d, n: counts[dateKey(d)] || 0 });
+  }
+  const max = Math.max(1, ...days.map(d => d.n));
+  const total30 = days.reduce((a, d) => a + d.n, 0);
+  bars.setAttribute("aria-label", total30 + " episodes watched in the last 30 days");
+  days.forEach((d, i) => {
+    const bar = el("div", "bar" + (d.n === 0 ? " zero" : ""));
+    bar.style.height = (d.n / max * 100) + "%";
+    bar.style.setProperty("--i", i);
+    bar.title = d.date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) +
+      ": " + d.n + " episode" + (d.n === 1 ? "" : "s");
+    bars.appendChild(bar);
+  });
+  chart.appendChild(bars);
+  const axis = el("div", "bars-axis");
+  const fmt = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  axis.append(el("span", "", fmt(days[0].date)), el("span", "", "Peak " + max + "/day"), el("span", "", "Today"));
+  chart.appendChild(axis);
+  section.appendChild(chart);
+  statsRoot.appendChild(section);
+
+  // Most watched shows
+  if (st.perShow.length) {
+    const top = el("section", "section");
+    top.appendChild(el("h2", "section-title", "Most watched"));
+    const list = el("ol", "top-shows chart");
+    const most = st.perShow[0].count;
+    st.perShow.slice(0, 8).forEach(x => {
+      const li = el("li");
+      li.appendChild(el("span", "", x.title));
+      li.appendChild(el("span", "num", x.count + " ep"));
+      const meter = el("div", "meter");
+      const fill = el("span");
+      fill.style.width = (x.count / most * 100) + "%";
+      meter.appendChild(fill);
+      li.appendChild(meter);
+      list.appendChild(li);
+    });
+    top.appendChild(list);
+    statsRoot.appendChild(top);
+  } else {
+    statsRoot.appendChild(el("p", "empty", "Mark some episodes watched and your stats will show up here."));
+  }
 }
 
 // ---------- ACTIONS ----------
