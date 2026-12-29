@@ -27,7 +27,7 @@
     <main class="app">
       <section class="hero">
         <h1>Never lose your place.</h1>
-        <p class="lede">Track what you're watching and pick what's next.</p>
+        <p class="lede">Every show you're watching, the exact episode you're on, and where to stream it.</p>
 
         <div class="search">
           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -43,7 +43,10 @@
             <button id="add-button" class="btn btn-secondary" type="button">Add show</button>
           </div>
         </details>
+        <p class="try-it">Just looking? <button id="sample-button" class="btn btn-secondary btn-small" type="button">Fill it with sample shows</button></p>
       </section>
+
+      <div id="spotlight"></div>
 
       <section id="up-next-section" class="section" hidden>
         <h2 class="section-title">Up next</h2>
@@ -51,23 +54,23 @@
       </section>
 
       <section class="section">
-        <h2 class="section-title">Currently watching <span class="count" data-count-for="watching-list"></span></h2>
+        <h2 class="section-title">Also watching <span class="count" data-count-for="watching-list"></span></h2>
         <div id="watching-list" class="grid"></div>
       </section>
 
       <section class="section">
         <h2 class="section-title">Watchlist <span class="count" data-count-for="watchlist-list"></span></h2>
-        <div id="watchlist-list" class="grid"></div>
+        <div id="watchlist-list" class="grid posters"></div>
       </section>
 
       <section class="section">
         <h2 class="section-title">Paused <span class="count" data-count-for="paused-list"></span></h2>
-        <div id="paused-list" class="grid"></div>
+        <div id="paused-list" class="grid posters"></div>
       </section>
 
       <section class="section">
         <h2 class="section-title">Finished <span class="count" data-count-for="finished-list"></span></h2>
-        <div id="finished-list" class="grid"></div>
+        <div id="finished-list" class="grid posters"></div>
       </section>
 
       <section id="recs-section" class="section" hidden>

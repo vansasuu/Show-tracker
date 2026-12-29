@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap");
 
 /* ---------- Tokens ---------- */
 :root {
@@ -22,7 +22,8 @@
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.5);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --gradient: linear-gradient(135deg, var(--accent), var(--accent-2));
+  --gradient: var(--accent);
+  --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
   color-scheme: dark;
 }
 
@@ -42,11 +43,7 @@ body {
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   line-height: 1.5;
   color: var(--text);
-  background:
-    radial-gradient(1000px 520px at 10% -12%, rgba(52, 211, 153, 0.13), transparent 60%),
-    radial-gradient(800px 480px at 100% -5%, rgba(56, 189, 248, 0.12), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -72,7 +69,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem max(1.25rem, calc((100vw - 1120px) / 2));
+  padding: 0.75rem max(1.25rem, calc((100% - 1180px) / 2 + 1.25rem));
   background: rgba(7, 17, 19, 0.72);
   backdrop-filter: saturate(140%) blur(14px);
   -webkit-backdrop-filter: saturate(140%) blur(14px);
@@ -129,7 +126,7 @@ a {
 .app {
   flex: 1;
   width: 100%;
-  max-width: 1120px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 2.5rem 1.25rem 4rem;
 }
@@ -144,10 +141,7 @@ a {
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.035em;
-  background: linear-gradient(90deg, var(--text) 10%, var(--accent) 55%, var(--accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-family: var(--display);
 }
 
 .hero-compact h1 {
@@ -169,18 +163,10 @@ a {
   align-items: center;
   gap: 0.6rem;
   margin: 0 0 1rem;
-  font-size: 0.78rem;
+  font-family: var(--display);
+  font-size: 1.35rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.section-title::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
+  letter-spacing: -0.015em;
 }
 
 .section-title select {
@@ -1144,6 +1130,163 @@ a.providers:hover img {
   }
 }
 
+/* ---------- Card variants ---------- */
+.show-card::before {
+  display: none;
+}
+
+/* Returning users get straight to their shows: no headline, slim search */
+body:not(.is-new-user) .hero:not(.hero-compact) :is(h1, .lede, .try-it) {
+  display: none;
+}
+
+.is-new-user .hero {
+  max-width: 640px;
+  margin: 8vh auto 0;
+  text-align: center;
+}
+
+.is-new-user .lede {
+  text-wrap: balance;
+}
+
+.is-new-user .hero :is(.search, .results) {
+  text-align: left;
+}
+
+.is-new-user .manual-add summary,
+.is-new-user .manual-row {
+  margin-inline: auto;
+}
+
+.try-it {
+  margin: 1.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.try-it .btn {
+  margin-left: 0.35rem;
+}
+
+.art {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.spotlight {
+  isolation: isolate;
+  align-items: flex-end;
+  min-height: 430px;
+  margin-top: 1.5rem;
+  padding: 2rem;
+  border-radius: 22px;
+}
+
+.spotlight .art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  height: 100%;
+  object-position: center 25%;
+}
+
+.spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(7, 17, 19, 0.92) 0%, rgba(7, 17, 19, 0.65) 40%, transparent 75%),
+    linear-gradient(0deg, rgba(7, 17, 19, 0.75), transparent 55%);
+}
+
+.spotlight:hover {
+  transform: none;
+}
+
+.spotlight .show-body {
+  max-width: 460px;
+  gap: 0.6rem;
+}
+
+.spotlight .show-title {
+  font-family: var(--display);
+  font-size: clamp(2.1rem, 5vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.spotlight .show-status {
+  font-size: 1.15rem;
+}
+
+.spotlight .show-meta,
+.spotlight .edit-progress summary {
+  color: #c3d6d3;
+}
+
+.spotlight .progress {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #c3d6d3;
+}
+
+.wide,
+.show-card.tile {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  background: var(--surface);
+}
+
+.wide .art {
+  aspect-ratio: 16 / 9;
+  object-position: center 25%;
+}
+
+.wide .show-body {
+  padding: 1rem 1.1rem 1.1rem;
+}
+
+.wide .actions,
+.show-card.tile .actions {
+  margin-top: auto;
+  padding-top: 0.3rem;
+}
+
+.grid.posters {
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+}
+
+.show-card.tile {
+  min-width: 0;
+}
+
+.show-card.tile .poster {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.show-card.tile .show-body {
+  padding: 0.8rem 0.85rem 0.9rem;
+}
+
+.show-card.tile .actions .btn {
+  flex: 1;
+}
+
 /* ---------- Small screens ---------- */
 @media (max-width: 640px) {
   .topbar {
@@ -1163,9 +1306,18 @@ a.providers:hover img {
     grid-template-columns: 1fr;
   }
 
-  .poster {
-    width: 84px;
-    min-width: 84px;
+  .grid.posters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .spotlight {
+    min-height: 460px;
+    padding: 1.25rem;
+  }
+
+  .spotlight::after {
+    background: linear-gradient(0deg, rgba(7, 17, 19, 0.96) 30%, rgba(7, 17, 19, 0.5) 65%, transparent);
   }
 
   .search .btn {

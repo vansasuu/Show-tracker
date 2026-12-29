@@ -30,6 +30,7 @@ shows.forEach(show => {
 // ---------- PAGE ELEMENTS ----------
 // Each page has only some of these, so missing ones are null
 const $ = id => document.getElementById(id);
+const spotlight = $("spotlight");
 const watchingList = $("watching-list");
 const watchlistList = $("watchlist-list");
 const pausedList = $("paused-list");
@@ -120,13 +121,19 @@ function toast(text) {
 }
 
 // ---------- CARDS ----------
-function createCard(show, index) {
-  const card = el("article", "show-card");
+// variant: "spotlight" (big banner), "wide" (landscape art) or "tile" (poster)
+function createCard(show, index, variant = "tile") {
+  const card = el("article", "show-card " + variant);
   card.style.setProperty("--i", Math.min(index, 12));
 
-  card.appendChild(posterNode(show.poster, show.title, "w342", "poster"));
+  const backdrop = variant !== "tile" && metaFor(show)?.backdrop;
+  card.appendChild(backdrop
+    ? posterNode(backdrop, show.title, variant === "spotlight" ? "w1280" : "w780", "art")
+    : posterNode(show.poster, show.title, variant === "tile" ? "w342" : "w780", variant === "tile" ? "poster" : "art"));
 
   const body = el("div", "show-body");
+
+  if (variant === "spotlight") body.appendChild(el("p", "eyebrow", "Continue watching"));
 
   const head = el("div", "show-head");
   head.appendChild(el("h3", "show-title", show.title));
@@ -215,17 +222,19 @@ function createCard(show, index) {
 }
 
 // ---------- RENDER ----------
-function fillList(container, entries, emptyText) {
+// Pass emptyText = null to hide the whole section when it has no shows
+function fillList(container, entries, emptyText, variant) {
   container.innerHTML = "";
+  container.closest(".section").hidden = entries.length === 0 && !emptyText;
   const count = document.querySelector(`[data-count-for="${container.id}"]`);
   if (count) count.textContent = entries.length ? String(entries.length) : "";
 
   if (entries.length === 0) {
-    container.appendChild(el("p", "empty", emptyText));
+    if (emptyText) container.appendChild(el("p", "empty", emptyText));
     return;
   }
   entries.forEach(({ show, index }) => {
-    container.appendChild(createCard(show, index));
+    container.appendChild(createCard(show, index, variant));
   });
 }
 
@@ -268,35 +277,53 @@ function renderHistory(entries) {
   });
 }
 
+// The banner show: the one watched most recently. It stays put while you're on
+// the page, so marking another show watched doesn't shuffle the cards.
+let spotlightShow = null;
+function pickSpotlight(watching) {
+  if (!watching.some(e => e.show === spotlightShow)) {
+    const lastDate = s => (s.watched && s.watched.length ? s.watched[s.watched.length - 1].date : "");
+    const [first] = [...watching].sort((a, b) => lastDate(b.show).localeCompare(lastDate(a.show)));
+    spotlightShow = first ? first.show : null;
+  }
+  return watching.find(e => e.show === spotlightShow);
+}
+
 function refresh() {
   const entries = shows.map((show, index) => ({ show, index }));
 
   if (watchingList) {
+    document.body.classList.toggle("is-new-user", shows.length === 0);
+    const watching = entries.filter(e => e.show.status === "watching" && !e.show.finished);
+    const top = pickSpotlight(watching);
+    spotlight.innerHTML = "";
+    if (top) spotlight.appendChild(createCard(top.show, top.index, "spotlight"));
     fillList(
       watchingList,
-      entries.filter(e => e.show.status === "watching" && !e.show.finished),
-      "Nothing being watched yet. Search for a show to start."
+      watching.filter(e => e !== top),
+      top || shows.length === 0 ? null : "Nothing being watched yet. Search for a show to start.",
+      "wide"
     );
   }
   if (finishedList) {
     fillList(
       finishedList,
       entries.filter(e => e.show.status === "watching" && e.show.finished),
-      "No finished shows yet."
+      null
     );
   }
   if (watchlistList) {
     fillList(
       watchlistList,
       entries.filter(e => e.show.status === "watchlist"),
-      "Your watchlist is empty."
+      shows.length ? "Your watchlist is empty. Search for something to save for later." : null
     );
   }
   if (pausedList) {
     fillList(
       pausedList,
       entries.filter(e => e.show.status === "paused"),
-      "No paused shows."
+      null
     );
   }
   if (watchedHistory) {
@@ -341,6 +368,7 @@ function onDetails(id, details) {
   m.next = pickEpisode(details.next_episode_to_air);
   m.last = pickEpisode(details.last_episode_to_air);
   m.tvStatus = details.status || null;
+  m.backdrop = details.backdrop_path || null;
   m.detailsAt = Date.now();
   saveMeta();
 }
@@ -471,7 +499,6 @@ function providersNode(show) {
       node.appendChild(img);
     });
   }
-  node.appendChild(el("span", "via", "via JustWatch"));
   return node;
 }
 
@@ -595,7 +622,7 @@ function setupRecs() {
     option.value = show.tmdbId;
     recsSeed.appendChild(option);
   });
-  recsSeed.addEventListener("change", renderRecs);
+  recsSeed.onchange = renderRecs;
   renderRecs();
 }
 
@@ -1057,6 +1084,27 @@ if (searchButton) {
 if (input) {
   input.addEventListener("keydown", e => {
     if (e.key === "Enter") addButton.click();
+  });
+}
+
+// First visit: fill the page with a few real shows to try the app out
+const SAMPLES = [
+  [{ id: 95396, name: "Severance" }, "watching"],
+  [{ id: 136315, name: "The Bear" }, "watching"],
+  [{ id: 95480, name: "Slow Horses" }, "watching"],
+  [{ id: 126308, name: "Shōgun" }, "watchlist"],
+  [{ id: 83867, name: "Andor" }, "watchlist"]
+];
+const sampleButton = $("sample-button");
+if (sampleButton) {
+  sampleButton.addEventListener("click", async () => {
+    sampleButton.disabled = true;
+    for (const [show, status] of SAMPLES) {
+      if (!await addFromResult(show, status)) break; // the toast says what went wrong
+    }
+    sampleButton.disabled = false;
+    refreshProviders();
+    setupRecs();
   });
 }
 
