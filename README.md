@@ -1,5 +1,7 @@
 # Recc
 
+**Live: https://show-tracker-mauve.vercel.app**
+
 Recc is a web app for tracking the TV shows you're watching. Search for a show, add it to your watchlist, start watching it, and never lose your place. Your progress is saved in the browser, and every show uses real season and episode data from TMDB.
 
 ## Features
