@@ -5,13 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Recc · Show Tracker</title>
     <meta name="description" content="Track the TV shows you're watching and never lose your place.">
-    <meta name="theme-color" content="#071113">
+    <meta name="theme-color" content="#08090b">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="room.css">
   </head>
-  <body>
+  <body class="has-room">
+    <div id="ambient" aria-hidden="true"></div>
     <header class="topbar">
       <a class="brand" href="index.html" aria-label="Recc home">
         <img class="brand-mark" src="icons/icon.svg" alt="" width="28" height="28">
@@ -22,31 +25,11 @@
         <a href="watched.html">Watched</a>
         <a href="stats.html">Stats</a>
       </nav>
+      <button id="open-finder" class="btn btn-primary" type="button">Find a show</button>
     </header>
 
     <main class="app">
-      <section class="hero">
-        <h1>Never lose your place.</h1>
-        <p class="lede">Every show you're watching, the exact episode you're on, and where to stream it.</p>
-
-        <div class="search">
-          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="search-input" type="search" placeholder="Search for a TV show…" autocomplete="off" aria-label="Search TMDB for a TV show">
-          <button id="search-button" class="btn btn-primary" type="button">Search</button>
-        </div>
-        <div id="search-results" class="results" aria-live="polite"></div>
-
-        <details class="manual-add">
-          <summary>Can't find it? Add a show by name</summary>
-          <div class="manual-row">
-            <input id="show-input" type="text" placeholder="Show name" aria-label="Show name">
-            <button id="add-button" class="btn btn-secondary" type="button">Add show</button>
-          </div>
-        </details>
-        <p class="try-it">Just looking? <button id="sample-button" class="btn btn-secondary btn-small" type="button">Fill it with sample shows</button></p>
-      </section>
-
-      <div id="spotlight"></div>
+      <section id="room" class="room" aria-label="On the screen"></section>
 
       <section id="up-next-section" class="section" hidden>
         <h2 class="section-title">Up next</h2>
@@ -88,7 +71,24 @@
       <label class="region">Where to watch in <select id="region-select"></select></label>
     </footer>
 
+    <dialog id="finder" aria-label="Find a show">
+      <div class="search">
+        <input id="search-input" type="search" placeholder="Find a show" autocomplete="off" aria-label="Search for a TV show">
+        <button id="search-button" class="btn btn-primary" type="button">Search</button>
+        <button id="close-finder" class="btn" type="button">Close</button>
+      </div>
+      <details class="manual-add">
+        <summary>Can't find it? Add a show by name</summary>
+        <div class="manual-row">
+          <input id="show-input" type="text" placeholder="Show name" aria-label="Show name">
+          <button id="add-button" class="btn btn-secondary" type="button">Add show</button>
+        </div>
+      </details>
+      <div id="search-results" class="results" aria-live="polite"></div>
+    </dialog>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="room.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

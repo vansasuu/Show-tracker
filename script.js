@@ -34,7 +34,6 @@ fillStatus(shows);
 // ---------- PAGE ELEMENTS ----------
 // Each page has only some of these, so missing ones are null
 const $ = id => document.getElementById(id);
-const spotlight = $("spotlight");
 const watchingList = $("watching-list");
 const watchlistList = $("watchlist-list");
 const pausedList = $("paused-list");
@@ -116,29 +115,70 @@ function posterNode(path, title, size, className) {
 }
 
 let toastTimer;
-function toast(text) {
+function toast(text, undo) {
   const box = $("toast");
   if (!box) return alert(text);
+  // Everything outside an open dialog is unusable, so the message moves inside it
+  (document.querySelector("dialog[open]") || document.body).appendChild(box);
   box.textContent = text;
+  if (undo) {
+    box.appendChild(makeButton("Undo", () => {
+      box.classList.remove("show");
+      undo();
+    }, false, "btn-small"));
+  }
   box.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => box.classList.remove("show"), 3200);
+  toastTimer = setTimeout(() => box.classList.remove("show"), undo ? 6000 : 3200);
 }
 
 // ---------- CARDS ----------
-// variant: "spotlight" (big banner), "wide" (landscape art) or "tile" (poster)
+// Set progress form, tucked away until needed
+function editBlock(show, index) {
+  const edit = el("details", "edit-progress");
+  edit.appendChild(el("summary", "", "Edit progress"));
+  const row = el("div", "edit-row");
+
+  const seasonInput = el("input");
+  seasonInput.type = "number";
+  seasonInput.min = 1;
+  seasonInput.value = show.season;
+  seasonInput.placeholder = "Season";
+  seasonInput.setAttribute("aria-label", "Season");
+
+  const episodeInput = el("input");
+  episodeInput.type = "number";
+  episodeInput.min = 1;
+  episodeInput.value = show.episode;
+  episodeInput.placeholder = "Episode";
+  episodeInput.setAttribute("aria-label", "Episode");
+
+  if (show.seasonCounts && show.seasonCounts.length) {
+    seasonInput.max = Math.max(...show.seasonCounts.map(s => s.season_number));
+  }
+  episodeInput.max = episodesInSeason(show);
+
+  row.append(
+    seasonInput,
+    episodeInput,
+    makeButton("Set", () => setProgress(index, Number(seasonInput.value), Number(episodeInput.value)), false, "btn-secondary")
+  );
+  edit.appendChild(row);
+  edit.appendChild(makeButton("Remove show", () => removeShow(index), false, "btn-danger"));
+  return edit;
+}
+
+// variant: "wide" (landscape art) or "tile" (poster). The big screen is in room.js.
 function createCard(show, index, variant = "tile") {
   const card = el("article", "show-card " + variant);
   card.style.setProperty("--i", Math.min(index, 12));
 
   const backdrop = variant !== "tile" && metaFor(show)?.backdrop;
   card.appendChild(backdrop
-    ? posterNode(backdrop, show.title, variant === "spotlight" ? "w1280" : "w780", "art")
+    ? posterNode(backdrop, show.title, "w780", "art")
     : posterNode(show.poster, show.title, variant === "tile" ? "w342" : "w780", variant === "tile" ? "poster" : "art"));
 
   const body = el("div", "show-body");
-
-  if (variant === "spotlight") body.appendChild(el("p", "eyebrow", "Continue watching"));
 
   const head = el("div", "show-head");
   head.appendChild(el("h3", "show-title", show.title));
@@ -177,6 +217,9 @@ function createCard(show, index, variant = "tile") {
   if (show.status === "watching" && show.finished) {
     // Finished: nothing to mark. Kept on the list in case TMDB adds a season.
   } else if (show.status === "watching") {
+    if (variant === "wide" && typeof tuneTo === "function") {
+      actions.appendChild(makeButton("Put on screen", () => tuneTo(show), false, "btn-secondary"));
+    }
     actions.appendChild(makeButton("Mark watched", () => markWatched(index), false, "btn-primary"));
     if (lastMarked && lastMarked.show === show) {
       actions.appendChild(makeButton("Undo", () => undoMarkWatched(), false, "btn-ghost"));
@@ -189,38 +232,7 @@ function createCard(show, index, variant = "tile") {
   }
   body.appendChild(actions);
 
-  // Set progress form, tucked away until needed
-  const edit = el("details", "edit-progress");
-  edit.appendChild(el("summary", "", "Edit progress"));
-  const row = el("div", "edit-row");
-
-  const seasonInput = el("input");
-  seasonInput.type = "number";
-  seasonInput.min = 1;
-  seasonInput.value = show.season;
-  seasonInput.placeholder = "Season";
-  seasonInput.setAttribute("aria-label", "Season");
-
-  const episodeInput = el("input");
-  episodeInput.type = "number";
-  episodeInput.min = 1;
-  episodeInput.value = show.episode;
-  episodeInput.placeholder = "Episode";
-  episodeInput.setAttribute("aria-label", "Episode");
-
-  if (show.seasonCounts && show.seasonCounts.length) {
-    seasonInput.max = Math.max(...show.seasonCounts.map(s => s.season_number));
-  }
-  episodeInput.max = episodesInSeason(show);
-
-  row.append(
-    seasonInput,
-    episodeInput,
-    makeButton("Set", () => setProgress(index, Number(seasonInput.value), Number(episodeInput.value)), false, "btn-secondary")
-  );
-  edit.appendChild(row);
-  edit.appendChild(makeButton("Remove show", () => removeShow(index), false, "btn-danger"));
-  body.appendChild(edit);
+  body.appendChild(editBlock(show, index));
 
   card.appendChild(body);
   return card;
@@ -301,8 +313,7 @@ function refresh() {
     document.body.classList.toggle("is-new-user", shows.length === 0);
     const watching = entries.filter(e => e.show.status === "watching" && !e.show.finished);
     const top = pickSpotlight(watching);
-    spotlight.innerHTML = "";
-    if (top) spotlight.appendChild(createCard(top.show, top.index, "spotlight"));
+    renderRoom(watching, top);
     fillList(
       watchingList,
       watching.filter(e => e !== top),
@@ -844,8 +855,9 @@ function markWatched(index) {
     date: new Date().toISOString()
   });
 
+  if (typeof onWatched === "function") onWatched(show);
   nextEpisode(index);
-  if (show.finished) toast("You finished " + show.title + "!");
+  if (show.finished) toast("You finished " + show.title + "!", undoMarkWatched);
 }
 
 function undoMarkWatched() {
@@ -1024,6 +1036,7 @@ async function serverGet(path) {
 }
 
 // ---------- SEARCH ----------
+let searchTurn = 0; // only the newest search may fill the list
 function showMessage(text) {
   searchResults.innerHTML = "";
   searchResults.appendChild(el("p", "search-message", text));
@@ -1064,25 +1077,32 @@ async function addFromResult(result, status) {
   onDetails(result.id, details);
   saveShows();
   refresh();
-  toast(result.name + (status === "watchlist" ? " added to your watchlist." : " added to Currently watching."));
+  if (status === "watching" && typeof tuneTo === "function") tuneTo(shows[shows.length - 1]);
+  toast(result.name + (status === "watchlist" ? " is on your watchlist." : " is on the screen."));
   return true;
 }
 
 async function searchShows() {
   const query = searchInput.value.trim();
-  if (query === "") return;
+  const turn = ++searchTurn;
+  if (query === "") {
+    searchResults.innerHTML = "";
+    return;
+  }
 
-  showMessage("Searching…");
+  searchResults.innerHTML = "";
+  for (let i = 0; i < 6; i++) searchResults.appendChild(el("div", "result bone"));
   searchResults.setAttribute("aria-busy", "true");
   let data;
   try {
     data = await serverGet(`/search?q=${encodeURIComponent(query)}`);
   } catch (err) {
-    showMessage(err.message);
+    if (turn === searchTurn) showMessage(err.message);
     return;
   } finally {
-    searchResults.removeAttribute("aria-busy");
+    if (turn === searchTurn) searchResults.removeAttribute("aria-busy");
   }
+  if (turn !== searchTurn) return;
 
   const tvResults = (data.results || []).filter(result => result.media_type === "tv");
   if (tvResults.length === 0) {
@@ -1094,6 +1114,7 @@ async function searchShows() {
   const header = el("div", "results-head");
   header.appendChild(el("span", "", tvResults.length + " result" + (tvResults.length === 1 ? "" : "s")));
   header.appendChild(makeButton("Clear", () => {
+    searchTurn++;
     searchResults.innerHTML = "";
     searchInput.value = "";
     searchInput.focus();
@@ -1203,10 +1224,20 @@ if (addButton) {
   });
 }
 
+let searchTimer;
 if (searchButton) {
   searchButton.addEventListener("click", searchShows);
   searchInput.addEventListener("keydown", e => {
-    if (e.key === "Enter") searchShows();
+    if (e.key === "Enter") {
+      clearTimeout(searchTimer);
+      searchShows();
+    }
+  });
+  // Search once typing pauses
+  searchInput.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    const n = searchInput.value.trim().length;
+    if (n === 0 || n > 2) searchTimer = setTimeout(searchShows, n ? 450 : 0);
   });
 }
 
@@ -1226,7 +1257,7 @@ window.addEventListener("storage", e => {
   refresh();
 });
 
-// First visit: fill the page with a few real shows to try the app out
+// First visit: a few real shows to try the app out. room.js adds them.
 const SAMPLES = [
   [{ id: 95396, name: "Severance" }, "watching"],
   [{ id: 136315, name: "The Bear" }, "watching"],
@@ -1234,26 +1265,17 @@ const SAMPLES = [
   [{ id: 126308, name: "Shōgun" }, "watchlist"],
   [{ id: 83867, name: "Andor" }, "watchlist"]
 ];
-const sampleButton = $("sample-button");
-if (sampleButton) {
-  sampleButton.addEventListener("click", async () => {
-    sampleButton.disabled = true;
-    for (const [show, status] of SAMPLES) {
-      if (!await addFromResult(show, status)) break; // the toast says what went wrong
-    }
-    sampleButton.disabled = false;
-    refreshProviders();
-    setupRecs();
-  });
-}
 
 // ---------- START ----------
+const savedTint = loadJSON("recc-tint", "");
+if (/^(#[0-9a-f]{6}|rgb\([\d ]+\))$/.test(savedTint)) document.documentElement.style.setProperty("--tint", savedTint);
 refresh();
 // After the first paint, redraws (from background updates or actions) skip the entrance animation
 setTimeout(() => document.body.classList.add("settled"), 1000);
 refreshSeasonCounts();
 if (watchingList) refreshProviders();
 if (recsList) setupRecs();
+if (typeof startRoom === "function") startRoom();
 
 // ---------- OFFLINE (PWA) ----------
 // Service workers need http(s); skipped when the page is opened as a file

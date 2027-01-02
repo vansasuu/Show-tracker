@@ -1,0 +1,645 @@
+/* The TV room on the Tracker page. Drawn by room.js. */
+.has-room .app {
+  max-width: none;
+  padding-inline: 0;
+  padding-top: 0;
+}
+
+.has-room .app > .section {
+  width: min(1240px, 100% - 2.5rem);
+  margin-inline: auto;
+}
+
+.has-room .topbar {
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+
+/* Light from the screen on the walls */
+#ambient {
+  position: fixed;
+  inset: -15%;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#ambient img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(60px) saturate(1.7) brightness(0.62);
+  opacity: 0;
+  transition: opacity 1.1s;
+}
+
+#ambient img.on {
+  opacity: 1;
+}
+
+#ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 62% 48% at 50% 36%, rgba(8, 9, 11, 0.12), rgba(8, 9, 11, 0.86) 82%);
+}
+
+/* ---------- Screens ---------- */
+.room {
+  --tw: min(70vw, (100svh - 268px) * 16 / 9, 1240px);
+  overflow-x: clip;
+}
+
+.stage {
+  position: relative;
+  width: var(--tw);
+  aspect-ratio: 16 / 9;
+  margin: 0.75rem auto 0;
+  perspective: 1500px;
+  touch-action: pan-y;
+}
+
+.tv {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transform: translateX(calc(var(--o) * 91%)) translateZ(-260px) rotateY(calc(var(--o) * -46deg));
+  transition: transform 0.9s var(--ease), opacity 0.5s, visibility 0.5s;
+}
+
+.tv.live {
+  z-index: 2;
+  cursor: default;
+  transform: rotateY(calc(var(--mx, 0) * 3.5deg)) rotateX(calc(var(--my, 0) * -2.5deg));
+}
+
+.tv.far {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0d0e11;
+  box-shadow: 0 0 0 5px #050506, 0 0 0 6px #33353c, 0 0 110px 4px color-mix(in oklab, var(--tint) 42%, transparent);
+}
+
+.tv:not(.live) .screen {
+  box-shadow: 0 0 0 5px #050506, 0 0 0 6px #2b2d33;
+}
+
+.screen > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.picture {
+  object-fit: cover;
+  object-position: center 22%;
+  transition: filter 0.5s;
+}
+
+.tv:not(.live) .picture {
+  filter: brightness(0.42) saturate(0.8);
+}
+
+.tv:not(.live):hover .picture {
+  filter: brightness(0.85);
+}
+
+.off-air {
+  display: grid;
+  place-items: center;
+  padding: 8%;
+  font-size: clamp(1.4rem, 4vw, 3.4rem);
+  font-weight: 800;
+  color: var(--faint);
+}
+
+.tv.live .off-air {
+  visibility: hidden;
+}
+
+.tv.live .shade {
+  background: linear-gradient(0deg, rgba(5, 6, 8, 0.9), rgba(5, 6, 8, 0.45) 30%, transparent 58%);
+}
+
+.noise {
+  opacity: 0;
+  image-rendering: pixelated;
+  transition: opacity 0.16s;
+}
+
+.glass {
+  background: linear-gradient(112deg, rgba(255, 255, 255, 0.13), transparent 30%);
+  transform: translateX(calc(var(--mx, 0) * -5%));
+}
+
+/* The same picture on the floor below */
+.floor {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 0;
+  right: 0;
+  height: 46%;
+  overflow: hidden;
+  opacity: 0.34;
+  filter: blur(7px);
+  -webkit-mask-image: linear-gradient(#000, transparent 85%);
+  mask-image: linear-gradient(#000, transparent 85%);
+}
+
+.floor img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  transform: scaleY(-1);
+}
+
+.floor img:not([src]) {
+  display: none;
+}
+
+.osd,
+.caption {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.osd {
+  top: 4%;
+  right: 3.5%;
+  font: 900 clamp(1.3rem, 3.2vw, 2.9rem) / 1 "Doto", monospace;
+  color: #8dffb0;
+  text-shadow: 0 0 14px rgba(80, 255, 140, 0.75), 0 1px 3px #000;
+  animation: osd 3s both;
+}
+
+@keyframes osd {
+  0%, 82% { opacity: 1; }
+  100% { opacity: 0.55; }
+}
+
+.caption {
+  left: 4%;
+  right: 4%;
+  bottom: 5%;
+  animation: caption 0.8s 0.3s var(--ease) both;
+}
+
+.settled .caption {
+  animation-duration: 0.45s;
+}
+
+@keyframes caption {
+  from { transform: translateY(18px); opacity: 0; }
+}
+
+.caption h1 {
+  margin: 0;
+  font-size: calc(var(--tw) * 0.1);
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 0.88;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.55);
+}
+
+.caption h1.long {
+  font-size: calc(var(--tw) * 0.074);
+}
+
+.caption h1.longest {
+  font-size: calc(var(--tw) * 0.055);
+}
+
+.caption p {
+  margin: 0.7rem 0 0;
+  font-size: clamp(1rem, 1.6vw, 1.35rem);
+  font-weight: 500;
+}
+
+.intro {
+  pointer-events: auto;
+}
+
+.intro p {
+  max-width: 36ch;
+}
+
+.intro .actions {
+  margin-top: 1.3rem;
+  gap: 0.6rem;
+}
+
+.intro .btn {
+  min-height: 50px;
+  padding-inline: 1.4rem;
+  font-size: 1rem;
+}
+
+.intro .btn:not(.btn-primary) {
+  background: rgba(20, 21, 25, 0.82);
+}
+
+/* ---------- Under the screen ---------- */
+.below {
+  position: relative;
+  z-index: 4;
+  width: min(1240px, 100% - 2.5rem);
+  margin: 1.5rem auto 0;
+}
+
+.below:empty {
+  height: 6vh;
+}
+
+.nothing {
+  padding: 16vh 0 4vh;
+  font-size: 1.5rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.btn {
+  border-radius: 999px;
+  min-height: 40px;
+}
+
+.btn-primary {
+  box-shadow: none;
+}
+
+.main-actions {
+  justify-content: center;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.btn-big {
+  min-height: 58px;
+  min-width: 230px;
+  font-size: 1.15rem;
+}
+
+.btn-arrow {
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  background: rgba(20, 21, 25, 0.7);
+}
+
+.btn-arrow svg {
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-top: 0.9rem;
+}
+
+.more .badges:empty {
+  display: none;
+}
+
+.more .edit-progress {
+  font-size: 0.9rem;
+  align-items: center;
+}
+
+.more .providers {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.more .btn-small {
+  min-height: 36px;
+  background: rgba(20, 21, 25, 0.7);
+}
+
+/* ---------- One window for every episode ---------- */
+.windows {
+  margin-top: 3.2rem;
+}
+
+.wall-count {
+  margin: 0 0 1.3rem;
+  font-size: 1.15rem;
+}
+
+.wall-count b {
+  margin-right: 0.15em;
+  font-size: clamp(3.4rem, 7vw, 5.6rem);
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+.window-rows {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.window-row {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.window-season {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.window-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.window {
+  position: relative;
+  width: 46px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  background: rgba(8, 9, 11, 0.6);
+  cursor: pointer;
+  transition: transform 0.25s var(--ease), background 0.4s, box-shadow 0.4s;
+}
+
+.many .window {
+  width: 24px;
+  height: 17px;
+  border-radius: 3px;
+}
+
+.many .window-cells {
+  gap: 4px;
+}
+
+.window:hover {
+  transform: scale(1.22);
+  z-index: 1;
+  border-color: #fff;
+}
+
+.window.lit {
+  border-color: transparent;
+  background: var(--accent);
+  box-shadow: 0 0 16px color-mix(in oklab, var(--accent) 45%, transparent);
+}
+
+.window.now {
+  border: 2px solid #fff;
+  animation: here 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes here {
+  to { background: rgba(255, 255, 255, 0.42); }
+}
+
+.window.flash {
+  animation: flash 0.9s var(--ease);
+}
+
+@keyframes flash {
+  from { background: #fff; box-shadow: 0 0 60px 22px #fff; transform: scale(1.9); }
+}
+
+/* ---------- Everything else you're following ---------- */
+#watching-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+
+.has-room .section {
+  margin-top: 4.5rem;
+}
+
+.has-room .section-title {
+  font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+  font-weight: 800;
+  font-stretch: 82%;
+  line-height: 1;
+}
+
+.section-title .count:not(:empty) {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  color: var(--faint);
+}
+
+.section-title select {
+  max-width: 60vw;
+  font: inherit;
+  font-size: 0.8em;
+}
+
+.has-room .show-card {
+  border: 0;
+  background: rgba(21, 22, 26, 0.78);
+}
+
+.has-room .show-card .art,
+.has-room .show-card .poster {
+  transition: filter 0.4s;
+}
+
+.has-room .show-card:hover :is(.art, .poster) {
+  filter: brightness(1.14);
+}
+
+.has-room .show-card:hover {
+  box-shadow: 0 0 60px color-mix(in oklab, var(--accent) 22%, transparent);
+}
+
+.has-room .show-title {
+  font-size: 1.2rem;
+}
+
+/* ---------- Finding a show ---------- */
+#finder {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0 clamp(1.1rem, 5vw, 5rem) 4rem;
+  border: 0;
+  color: inherit;
+  background: rgba(8, 9, 11, 0.97);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+body:has(#finder[open]) {
+  overflow: hidden;
+}
+
+#finder .search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  max-width: none;
+  padding: 1.6rem 0 1rem;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(#08090b 80%, transparent);
+  box-shadow: none;
+}
+
+#finder .search input {
+  border-bottom: 3px solid var(--border-strong);
+  border-radius: 0;
+  padding: 0;
+  font-size: clamp(2.2rem, 7vw, 5.4rem);
+  font-weight: 800;
+  font-stretch: 78%;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+#finder .search input:focus {
+  outline: 0;
+  border-color: var(--accent);
+}
+
+#finder .results {
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  margin-top: 1.5rem;
+}
+
+#finder .result {
+  grid-template-columns: 110px 1fr;
+  border: 0;
+}
+
+#finder .result-poster {
+  width: 110px;
+}
+
+#finder .result-title {
+  font-size: 1.15rem;
+}
+
+#finder .result-overview {
+  -webkit-line-clamp: 3;
+  color: var(--muted);
+}
+
+.result.bone {
+  min-height: 190px;
+  animation: breathe 1s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to { opacity: 0.4; }
+}
+
+.toast .btn {
+  margin-left: 0.9rem;
+}
+
+.toast.show {
+  pointer-events: auto;
+}
+
+@media (max-width: 760px) {
+  .room {
+    --tw: 92vw;
+  }
+
+  .is-new-user .room {
+    padding-top: 9vh;
+  }
+
+  .stage {
+    margin-top: 1.5rem;
+  }
+
+  .caption h1 {
+    font-size: 11vw;
+  }
+
+  .caption h1.long {
+    font-size: 8.4vw;
+  }
+
+  .caption h1.longest {
+    font-size: 6.4vw;
+  }
+
+  .caption.intro {
+    top: calc(100% + 1.6rem);
+    bottom: auto;
+  }
+
+  .caption.intro h1 {
+    font-size: 15vw;
+  }
+
+  .is-new-user .below {
+    pointer-events: none;
+    height: 52vh;
+  }
+
+  .below {
+    margin-top: 1.8rem;
+  }
+
+  .btn-big {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .window-row {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
+
+  .has-room .topbar {
+    gap: 0.4rem;
+  }
+
+  .has-room .nav {
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+
+  .has-room .nav .active {
+    display: none;
+  }
+
+  #finder .results {
+    grid-template-columns: 1fr;
+  }
+}

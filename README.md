@@ -8,7 +8,7 @@ Recc is a web app for tracking the TV shows you're watching. Search for a show, 
 
 - **Search TMDB** for TV shows, with posters, years, and descriptions.
 - **Real episode counts.** Each season's length comes from TMDB, so Next Episode and Mark watched stop at the right place.
-- **Four lists:** Currently watching, Watchlist, Paused, and Watched.
+- **Four lists:** Watching, Watchlist, Paused, and Watched.
 - **Set progress** to start a show at any season and episode, with validation so impossible values are rejected.
 - **Mark watched** records each episode with a date, then moves you on.
 - **Finished state.** Shows stop at their last season and show "Finished."
@@ -19,7 +19,9 @@ Recc is a web app for tracking the TV shows you're watching. Search for a show, 
 - **Installable (PWA).** Add Recc to your phone's home screen; the app shell opens offline.
 - **Backup and restore.** Save your shows to a file from the Stats page, and load them on another device.
 - **Persistent storage.** Your list survives a refresh. Older saved lists still load unchanged.
-- **Dark green/blue responsive design** with subtle motion that switches off if your system asks for reduced motion.
+- **A TV room.** The show you're on fills a big screen and lights the whole page. Arrow keys or a swipe change the channel, with static in between.
+- **Every episode is a window.** Mark one watched and it lights up; press any window to jump there, with undo.
+- **Motion switches off** if your system asks for reduced motion.
 
 ## How it works
 
@@ -27,6 +29,8 @@ Recc has three parts:
 
 | File | Role |
 | --- | --- |
+| `room.js`, `room.css` | The TV room: screen, channels, static, light and episode windows |
+| `wall.json` | Pictures shown before you have any shows |
 | `index.html` | Tracker: search, Up next, the four lists, recommendations. |
 | `watched.html` | Watched history, grouped by show. |
 | `stats.html` | Stats page. |

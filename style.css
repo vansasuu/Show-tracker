@@ -1,30 +1,52 @@
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap");
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("fonts/bricolage.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+
+/* The channel number on the screen */
+@font-face {
+  font-family: "Doto";
+  src: url("fonts/doto.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+
+/* The colour of the light in the room. It follows the picture on the screen. */
+@property --tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #34d399;
+}
 
 /* ---------- Tokens ---------- */
 :root {
-  --bg: #071113;
-  --bg-2: #0b181b;
-  --surface: #0f2024;
-  --surface-2: #14292e;
-  --surface-3: #1a343a;
-  --border: rgba(148, 214, 204, 0.12);
-  --border-strong: rgba(148, 214, 204, 0.24);
-  --text: #e8f4f2;
-  --muted: #8eaaa7;
-  --faint: #5f7d7a;
-  --accent: #34d399;
-  --accent-2: #38bdf8;
-  --accent-ink: #04211a;
-  --danger: #fb7185;
-  --warn: #fbbf24;
-  --radius: 16px;
+  --tint: #34d399;
+  --accent: oklch(from var(--tint) 0.86 min(c, 0.14) h);
+  --bg: #08090b;
+  --bg-2: #101114;
+  --surface: #15161a;
+  --surface-2: #1c1e23;
+  --surface-3: #2a2c33;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --text: #f2f2f0;
+  --muted: #b2b3b8;
+  --faint: #96979e;
+  --accent-2: var(--accent);
+  --accent-ink: #101112;
+  --danger: #ff8b9a;
+  --radius: 14px;
   --radius-sm: 10px;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow: none;
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.5);
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --gradient: var(--accent);
-  --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --display: "Bricolage Grotesque", system-ui, sans-serif;
   color-scheme: dark;
+  transition: --tint 0.9s ease;
 }
 
 * {
@@ -40,7 +62,8 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: var(--display);
+  overflow-x: clip;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
@@ -70,10 +93,7 @@ a {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.75rem max(1.25rem, calc((100% - 1180px) / 2 + 1.25rem));
-  background: rgba(7, 17, 19, 0.72);
-  backdrop-filter: saturate(140%) blur(14px);
-  -webkit-backdrop-filter: saturate(140%) blur(14px);
-  border-bottom: 1px solid var(--border);
+  background: linear-gradient(rgba(8, 9, 11, 0.9), transparent);
 }
 
 .brand {
@@ -207,7 +227,7 @@ a {
   text-align: center;
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius);
-  background: rgba(15, 32, 36, 0.4);
+  background: none;
 }
 
 /* ---------- Inputs ---------- */
@@ -231,7 +251,7 @@ input::placeholder {
 input:focus,
 select:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.16);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 16%, transparent);
   background: var(--surface);
 }
 
@@ -273,18 +293,18 @@ select:focus {
   color: var(--accent-ink);
   background: var(--gradient);
   border-color: transparent;
-  box-shadow: 0 4px 14px rgba(52, 211, 153, 0.22);
+  box-shadow: 0 4px 14px color-mix(in oklab, var(--accent) 22%, transparent);
 }
 
 .btn-primary:hover:not(:disabled) {
   border-color: transparent;
   filter: brightness(1.06);
-  box-shadow: 0 8px 22px rgba(56, 189, 248, 0.28);
+  box-shadow: 0 8px 22px color-mix(in oklab, var(--accent) 28%, transparent);
 }
 
 .btn-secondary {
-  background: rgba(52, 211, 153, 0.08);
-  border-color: rgba(52, 211, 153, 0.35);
+  background: color-mix(in oklab, var(--accent) 8%, transparent);
+  border-color: color-mix(in oklab, var(--accent) 35%, transparent);
   color: var(--accent);
 }
 
@@ -332,7 +352,7 @@ select:focus {
 
 .search:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.14), var(--shadow);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 14%, transparent), var(--shadow);
 }
 
 .search-icon {
@@ -466,7 +486,7 @@ select:focus {
   font-weight: 800;
   font-size: 1.6rem;
   background:
-    linear-gradient(160deg, rgba(52, 211, 153, 0.18), rgba(56, 189, 248, 0.12)),
+    linear-gradient(160deg, color-mix(in oklab, var(--accent) 18%, transparent), color-mix(in oklab, var(--accent) 12%, transparent)),
     var(--bg-2);
 }
 
@@ -691,8 +711,8 @@ select:focus {
 
 .badge-soon {
   color: var(--accent-2);
-  border-color: rgba(56, 189, 248, 0.4);
-  background: rgba(56, 189, 248, 0.08);
+  border-color: color-mix(in oklab, var(--accent) 40%, transparent);
+  background: color-mix(in oklab, var(--accent) 8%, transparent);
 }
 
 /* ---------- Where to watch ---------- */
@@ -747,8 +767,8 @@ a.providers:hover img {
 }
 
 .up-next-item.is-new {
-  border-color: rgba(52, 211, 153, 0.45);
-  background: linear-gradient(135deg, rgba(52, 211, 153, 0.1), rgba(56, 189, 248, 0.06)), var(--surface);
+  border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 10%, transparent), color-mix(in oklab, var(--accent) 6%, transparent)), var(--surface);
 }
 
 .up-next-item .thumb {
@@ -909,10 +929,7 @@ a.providers:hover img {
 
 .tile-label {
   margin: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
   color: var(--muted);
 }
 
@@ -1135,109 +1152,11 @@ a.providers:hover img {
   display: none;
 }
 
-/* Returning users get straight to their shows: no headline, slim search */
-body:not(.is-new-user) .hero:not(.hero-compact) :is(h1, .lede, .try-it) {
-  display: none;
-}
-
-.is-new-user .hero {
-  max-width: 640px;
-  margin: 8vh auto 0;
-  text-align: center;
-}
-
-.is-new-user .lede {
-  text-wrap: balance;
-}
-
-.is-new-user .hero :is(.search, .results) {
-  text-align: left;
-}
-
-.is-new-user .manual-add summary,
-.is-new-user .manual-row {
-  margin-inline: auto;
-}
-
-.try-it {
-  margin: 1.75rem 0 0;
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-
-.try-it .btn {
-  margin-left: 0.35rem;
-}
-
 .art {
   display: block;
   width: 100%;
   object-fit: cover;
   background: var(--surface-2);
-}
-
-.spotlight {
-  isolation: isolate;
-  align-items: flex-end;
-  min-height: 430px;
-  margin-top: 1.5rem;
-  padding: 2rem;
-  border-radius: 22px;
-}
-
-.spotlight .art {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  height: 100%;
-  object-position: center 25%;
-}
-
-.spotlight::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, rgba(7, 17, 19, 0.92) 0%, rgba(7, 17, 19, 0.65) 40%, transparent 75%),
-    linear-gradient(0deg, rgba(7, 17, 19, 0.75), transparent 55%);
-}
-
-.spotlight:hover {
-  transform: none;
-}
-
-.spotlight .show-body {
-  max-width: 460px;
-  gap: 0.6rem;
-}
-
-.spotlight .show-title {
-  font-family: var(--display);
-  font-size: clamp(2.1rem, 5vw, 3.4rem);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-
-.spotlight .show-status {
-  font-size: 1.15rem;
-}
-
-.spotlight .show-meta,
-.spotlight .edit-progress summary {
-  color: #c3d6d3;
-}
-
-.spotlight .progress {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.eyebrow {
-  margin: 0;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: #c3d6d3;
 }
 
 .wide,
@@ -1311,15 +1230,6 @@ body:not(.is-new-user) .hero:not(.hero-compact) :is(h1, .lede, .try-it) {
     gap: 0.75rem;
   }
 
-  .spotlight {
-    min-height: 460px;
-    padding: 1.25rem;
-  }
-
-  .spotlight::after {
-    background: linear-gradient(0deg, rgba(7, 17, 19, 0.96) 30%, rgba(7, 17, 19, 0.5) 65%, transparent);
-  }
-
   .search .btn {
     padding: 0.6rem 0.9rem;
   }
@@ -1352,4 +1262,35 @@ body:not(.is-new-user) .hero:not(.hero-compact) :is(h1, .lede, .try-it) {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* ---------- Numbers worth showing off ---------- */
+.hero-compact h1 {
+  font-size: clamp(3rem, 8vw, 6.5rem);
+  font-stretch: 78%;
+  line-height: 0.9;
+}
+
+.stats .tiles {
+  gap: 2.5rem 1.5rem;
+  margin-top: 2.5rem;
+}
+
+.stats .tile {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.stats .tile-value {
+  margin: 0.4rem 0 0.5rem;
+  font-size: clamp(3.6rem, 8vw, 6.2rem);
+  font-stretch: 78%;
+  line-height: 0.85;
+  color: var(--accent);
+}
+
+.chart,
+.history-block {
+  border: 0;
 }

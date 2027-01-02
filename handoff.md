@@ -109,3 +109,8 @@ Each show: `title`, `tmdbId`, `poster`, `season`, `episode`, `seasonCounts` (`[{
 - Keep answers short and give one step at a time.
 - Give complete files when a file has been patched many times, rather than partial snippets.
 - Check `git status` and confirm the server is running before debugging the page.
+
+## 2 Jan 2027: the TV room (branch `tv-room`)
+
+New look on top of `safer-data`. `room.js` draws the screen and episode windows; `script.js` still owns all the data.
+The page colour comes from the picture (`--tint`, kept in `recc-tint`). Pushing `main` puts it live.
