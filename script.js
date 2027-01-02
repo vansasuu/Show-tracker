@@ -23,9 +23,13 @@ const IMG = "https://image.tmdb.org/t/p/";
 let lastMarked = null;
 
 // Older saved shows may not have a status yet
-shows.forEach(show => {
-  if (!show.status) show.status = "watching";
-});
+function fillStatus(list) {
+  list.forEach(show => {
+    if (!show.status) show.status = "watching";
+  });
+  return list;
+}
+fillStatus(shows);
 
 // ---------- PAGE ELEMENTS ----------
 // Each page has only some of these, so missing ones are null
@@ -47,6 +51,7 @@ const recsSection = $("recs-section");
 const recsSeed = $("recs-seed");
 const recsList = $("recs");
 const statsRoot = $("stats");
+const regionSelect = $("region-select");
 
 // ---------- HELPERS ----------
 function saveShows() {
@@ -343,7 +348,18 @@ function afterRefresh() {
 // localStorage key, "recc-meta", keyed by tmdbId, so the "shows" format stays as it was.
 const meta = loadJSON("recc-meta", {});
 const DAY = 24 * 60 * 60 * 1000;
-const REGION = "GB";
+
+// Where-to-watch region, saved in "recc-region"
+const REGIONS = ["GB", "US", "IE", "IN", "CA", "AU", "NZ", "DE", "FR", "ES", "IT", "NL", "SE", "BR", "JP"];
+let region = loadJSON("recc-region", "GB");
+if (!REGIONS.includes(region)) region = "GB";
+
+function regionName(code) {
+  if (code === "GB") return "the UK";
+  if (code === "US") return "the US";
+  if (code === "NL") return "the Netherlands";
+  return new Intl.DisplayNames(["en-GB"], { type: "region" }).of(code);
+}
 
 function saveMeta() {
   localStorage.setItem("recc-meta", JSON.stringify(meta));
@@ -476,18 +492,18 @@ function providerList(p) {
 
 function providersNode(show) {
   const m = metaFor(show);
-  if (!m || !m.providersAt) return null;
+  if (!m || !m.providersAt || !m.providers || m.providers.region !== region) return null;
   const { logos, label } = providerList(m.providers);
-  const node = el(m.providers && m.providers.link ? "a" : "div", "providers");
+  const node = el(m.providers.link ? "a" : "div", "providers");
   if (node.tagName === "A") {
     node.href = m.providers.link;
     node.target = "_blank";
     node.rel = "noopener";
   }
-  node.title = "Where to watch in the UK. Data by JustWatch via TMDB.";
+  node.title = "Where to watch in " + regionName(region) + ". Data by JustWatch via TMDB.";
 
   if (logos.length === 0) {
-    node.appendChild(el("span", "", "Not streaming in the UK right now"));
+    node.appendChild(el("span", "", "Not streaming in " + regionName(region) + " right now"));
   } else {
     if (label) node.appendChild(el("span", "", label + ":"));
     logos.forEach(x => {
@@ -503,17 +519,20 @@ function providersNode(show) {
 }
 
 async function refreshProviders() {
+  const asked = region;
   const due = shows.filter(s => {
     if (!s.tmdbId || (s.status === "watching" && s.finished)) return false;
     const m = meta[s.tmdbId];
-    return !m || !m.providersAt || Date.now() - m.providersAt > DAY;
+    return !m || !m.providersAt || !m.providers || m.providers.region !== asked ||
+      Date.now() - m.providersAt > DAY;
   });
   if (due.length === 0) return;
 
   let got = false;
   await Promise.all(due.map(async show => {
     try {
-      const p = await serverGet(`/providers/${show.tmdbId}?region=${REGION}`);
+      const p = await serverGet(`/providers/${show.tmdbId}?region=${asked}`);
+      if (asked !== region) return; // region changed while loading
       const m = meta[show.tmdbId] || (meta[show.tmdbId] = {});
       m.providers = p;
       m.providersAt = Date.now();
@@ -544,6 +563,22 @@ function decorateCard(show, badges, body) {
     const providers = providersNode(show);
     if (providers) body.appendChild(providers);
   }
+}
+
+function setupRegion() {
+  REGIONS.forEach(code => {
+    const name = regionName(code).replace(/^the /, "");
+    const option = el("option", "", name);
+    option.value = code;
+    regionSelect.appendChild(option);
+  });
+  regionSelect.value = region;
+  regionSelect.addEventListener("change", () => {
+    region = regionSelect.value;
+    localStorage.setItem("recc-region", JSON.stringify(region));
+    refresh();
+    refreshProviders();
+  });
 }
 
 // ---------- RECOMMENDATIONS ----------
@@ -880,12 +915,105 @@ function removeShow(index) {
   refresh();
 }
 
+// ---------- BACKUP ----------
+// Shows live only in this browser, so the Stats page can save them to a file and load them back.
+const STATUSES = ["watching", "watchlist", "paused"];
+const isCount = n => Number.isInteger(n) && n >= 1;
+
+// Turns one entry from a backup file into a valid show, or null if it can't be used
+function cleanShow(raw) {
+  if (!raw || typeof raw !== "object" || typeof raw.title !== "string" || !raw.title.trim()) return null;
+  const show = {
+    title: raw.title.trim(),
+    season: isCount(raw.season) ? raw.season : 1,
+    episode: isCount(raw.episode) ? raw.episode : 1,
+    status: STATUSES.includes(raw.status) ? raw.status : "watching",
+    finished: raw.finished === true,
+    watched: (Array.isArray(raw.watched) ? raw.watched : [])
+      .filter(w => w && isCount(w.season) && isCount(w.episode) &&
+        typeof w.date === "string" && !Number.isNaN(Date.parse(w.date)))
+      .map(w => ({ season: w.season, episode: w.episode, date: w.date }))
+  };
+  if (isCount(raw.tmdbId)) show.tmdbId = raw.tmdbId;
+  if (typeof raw.poster === "string" && raw.poster.startsWith("/")) show.poster = raw.poster;
+  if (isCount(raw.episodesPerSeason)) show.episodesPerSeason = raw.episodesPerSeason;
+  if (Array.isArray(raw.seasonCounts)) {
+    const counts = raw.seasonCounts
+      .filter(s => s && isCount(s.season_number) && Number.isInteger(s.episode_count) && s.episode_count >= 0)
+      .map(s => ({ season_number: s.season_number, episode_count: s.episode_count }));
+    if (counts.length) show.seasonCounts = counts;
+  }
+  return show;
+}
+
+function makeBackup() {
+  return JSON.stringify({ app: "recc", version: 1, savedAt: new Date().toISOString(), shows }, null, 2);
+}
+
+// Returns the shows in a backup file. Throws with a readable message if it isn't one.
+function readBackup(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("That file isn't a Recc backup.");
+  }
+  if (!data || data.app !== "recc" || !Array.isArray(data.shows)) {
+    throw new Error("That file isn't a Recc backup.");
+  }
+  const list = data.shows.map(cleanShow);
+  if (list.includes(null)) throw new Error("That backup is damaged, so nothing was changed.");
+  return list;
+}
+
+// Swaps the whole list in place, because "shows" is shared by everything on the page
+function replaceShows(list) {
+  shows.splice(0, shows.length, ...fillStatus(list));
+  lastMarked = null;
+  spotlightShow = null;
+}
+
+function downloadBackup() {
+  const url = URL.createObjectURL(new Blob([makeBackup()], { type: "application/json" }));
+  const link = el("a");
+  link.href = url;
+  link.download = "recc-backup-" + dateKey(new Date()) + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function restoreBackup(file) {
+  let list;
+  try {
+    list = readBackup(await file.text());
+  } catch (err) {
+    toast(err.message);
+    return;
+  }
+  const count = n => n + " show" + (n === 1 ? "" : "s");
+  if (shows.length && !confirm(`Replace your ${count(shows.length)} with the ${count(list.length)} in this backup?`)) return;
+  replaceShows(list);
+  saveShows();
+  refresh();
+  toast("Restored " + count(list.length) + ".");
+}
+
+function setupBackup() {
+  const fileInput = $("backup-file");
+  $("backup-save").addEventListener("click", downloadBackup);
+  $("backup-load").addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", async () => {
+    if (fileInput.files[0]) await restoreBackup(fileInput.files[0]);
+    fileInput.value = ""; // so the same file can be picked again
+  });
+}
+
 // ---------- SERVER ----------
 // Fetch JSON from the API, with a clear message if it's not running
 async function serverGet(path) {
   let res;
   try {
-    res = await fetch(SERVER + path);
+    res = await fetch(SERVER + path, { signal: AbortSignal.timeout(12000) });
   } catch {
     throw new Error(IS_LOCAL
       ? "Can't reach the server. In Terminal, run: node --env-file=.env server.js"
@@ -1038,7 +1166,8 @@ function applySeasonCounts(show, details) {
 }
 
 async function refreshSeasonCounts() {
-  const tracked = shows.filter(s => s.tmdbId);
+  // Details are good for 6 hours, so moving between pages doesn't ask for every show again
+  const tracked = shows.filter(s => s.tmdbId && Date.now() - (meta[s.tmdbId]?.detailsAt || 0) > DAY / 4);
   if (tracked.length === 0) return;
 
   const results = await Promise.all(tracked.map(async show => {
@@ -1086,6 +1215,16 @@ if (input) {
     if (e.key === "Enter") addButton.click();
   });
 }
+
+if (regionSelect) setupRegion();
+if ($("backup-save")) setupBackup();
+
+// Another tab changed the list: take its version, so this tab can't save an old copy over it
+window.addEventListener("storage", e => {
+  if (e.key !== "shows" && e.key !== null) return;
+  replaceShows(loadJSON("shows", []));
+  refresh();
+});
 
 // First visit: fill the page with a few real shows to try the app out
 const SAMPLES = [

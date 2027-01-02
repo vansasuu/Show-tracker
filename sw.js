@@ -1,7 +1,7 @@
 // Service worker: caches the app shell so Recc opens offline.
 // API calls (/api/..., port 4000) and TMDB images are never cached here.
 // Bump VERSION when shell files change to drop old caches.
-const VERSION = "recc-shell-v2";
+const VERSION = "recc-shell-v3";
 const SHELL = [
   "./",
   "./index.html",

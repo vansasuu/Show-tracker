@@ -1334,3 +1334,22 @@ body:not(.is-new-user) .hero:not(.hero-compact) :is(h1, .lede, .try-it) {
     display: none;
   }
 }
+
+/* ---------- Region picker and backup ---------- */
+.region {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.backup-note {
+  margin: 0 0 16px;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

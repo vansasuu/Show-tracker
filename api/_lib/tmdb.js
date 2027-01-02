@@ -12,7 +12,7 @@ async function tmdbGet(path, params = new URLSearchParams()) {
     params.set("api_key", apiKey);
   }
 
-  const res = await fetch(`https://api.themoviedb.org/3${path}?${params}`, { headers });
+  const res = await fetch(`https://api.themoviedb.org/3${path}?${params}`, { headers, signal: AbortSignal.timeout(8000) });
   if (!res.ok) {
     const err = new Error(`TMDB returned status ${res.status}`);
     err.status = res.status === 404 ? 404 : 502;
@@ -25,8 +25,11 @@ async function tmdbGet(path, params = new URLSearchParams()) {
 async function search(query) {
   query = (query || "").trim();
   if (query === "") return { status: 400, body: { error: "Missing search text" } };
-  const data = await tmdbGet("/search/multi", new URLSearchParams({ query, include_adult: "false" }));
-  return { status: 200, body: data };
+  // TV only: multi-search fills the page with films and people, which pushed shows out.
+  // media_type is kept because the page (and older cached copies of it) filters on it.
+  const data = await tmdbGet("/search/tv", new URLSearchParams({ query, include_adult: "false" }));
+  const results = (data.results || []).map(r => ({ ...r, media_type: "tv" }));
+  return { status: 200, body: { ...data, results } };
 }
 
 function badId(id) {

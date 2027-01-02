@@ -13,10 +13,11 @@ Recc is a web app for tracking the TV shows you're watching. Search for a show, 
 - **Mark watched** records each episode with a date, then moves you on.
 - **Finished state.** Shows stop at their last season and show "Finished."
 - **Up next.** "New episode out" badges and next air dates (from TMDB), plus an Up next strip at the top.
-- **Where to watch (UK).** Streaming service logos on each card, linking to the TMDB watch page. Data by JustWatch via TMDB.
+- **Where to watch.** Pick your country at the bottom of the Tracker page (UK by default). Streaming service logos on each card, linking to the TMDB watch page. Data by JustWatch via TMDB.
 - **Because you watched…** TMDB recommendations with one-click add to your watchlist.
 - **Stats page.** Episodes watched, estimated hours, shows finished, current and longest streak, last 30 days, most watched.
 - **Installable (PWA).** Add Recc to your phone's home screen; the app shell opens offline.
+- **Backup and restore.** Save your shows to a file from the Stats page, and load them on another device.
 - **Persistent storage.** Your list survives a refresh. Older saved lists still load unchanged.
 - **Dark green/blue responsive design** with subtle motion that switches off if your system asks for reduced motion.
 
@@ -74,6 +75,14 @@ Open `index.html` with the VS Code Live Server extension (right-click the file, 
 
 The service worker fetches fresh files first, so a normal refresh picks up your edits. It only caches the app shell, never TMDB data.
 
+## Tests
+
+```
+npm test
+```
+
+Uses Node's built-in test runner, so there is nothing to install. No TMDB key needed.
+
 ## Deploy on Vercel (no terminal needed)
 
 The `api/` folder holds Vercel serverless functions that do the same job as `server.js`, so the deployed site needs no separate server.
@@ -89,7 +98,7 @@ On the deployed site, `script.js` calls same-origin `/api/...`. When you open th
 
 | Local (`server.js`) | Vercel | Returns |
 | --- | --- | --- |
-| `/search?q=` | `/api/search?q=` | TMDB multi-search |
+| `/search?q=` | `/api/search?q=` | TMDB TV search |
 | `/show/:id` | `/api/show/:id` | TMDB TV details |
 | `/providers/:id?region=GB` | `/api/providers/:id?region=GB` | Where to watch in one region |
 | `/recommendations/:id` | `/api/recommendations/:id` | TMDB recommendations |
@@ -117,7 +126,6 @@ The shared TMDB code lives in `api/_lib/tmdb.js` (files starting with `_` are no
 ## Roadmap
 
 - Replace the starter shows with TMDB-backed entries.
-- Let the user choose their where-to-watch region (currently UK).
 - Accounts and a real database, so progress syncs across devices.
 - A mobile app.
 

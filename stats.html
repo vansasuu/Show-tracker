@@ -30,6 +30,16 @@
       </section>
 
       <div id="stats" class="stats"></div>
+
+      <section class="section">
+        <h2 class="section-title">Your data</h2>
+        <p class="lede backup-note">Your shows are saved in this browser only. Save a backup file to keep them safe or move them to another device.</p>
+        <div class="backup-actions">
+          <button id="backup-save" class="btn btn-primary" type="button">Save a backup</button>
+          <button id="backup-load" class="btn btn-secondary" type="button">Restore from a backup</button>
+          <input id="backup-file" type="file" accept=".json,application/json" hidden>
+        </div>
+      </section>
     </main>
 
     <footer class="footer">
